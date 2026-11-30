@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>M&amp;M Wallet</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14323a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+<script>
+/* ============================================================
+   APP NAME — change it here (English name + Arabic name shown while holding the eye)
+   ============================================================ */
+window.APP_NAME = "M&M Wallet";
+window.APP_NAME_AR = "مينا ومارينا";
+
+/* ============================================================
+   FIREBASE — paste your firebaseConfig here instead of null:
+   window.FIREBASE_CONFIG = {
+     apiKey: "...", authDomain: "...", projectId: "...",
+     storageBucket: "...", messagingSenderId: "...", appId: "..."
+   };
+   (or leave null and paste it inside the app: Settings > Sync)
+   ============================================================ */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDhCTx96Cad0FtOIulC_-2LDz75LxH_ftU",
+  authDomain: "mina-marina-wallet.firebaseapp.com",
+  projectId: "mina-marina-wallet",
+  storageBucket: "mina-marina-wallet.firebasestorage.app",
+  messagingSenderId: "991692120310",
+  appId: "1:991692120310:web:317ec4ad17563c6d1f8cd7"
+};
+
+/* The two users. Each name maps to an internal Firebase email (does not need to be a real inbox).
+   If you change them, change them in firestore.rules too. */
+window.USER_EMAILS = {
+  mina:   "mina@mina-marina.app",
+  marina: "marina@mina-marina.app"
+};
+</script>
+
+<style>
+:root{
+  --bg:#f4efe6; --card:#fffdf9; --ink:#17262b; --muted:#6d7b7f; --line:#e7dfd2;
+  --brand:#14323a; --brand2:#1f4a55; --gold:#c9973f;
+  --mina:#2b7f90; --marina:#c5557a; --good:#2e8b62; --bad:#c44536; --warn:#b7791f;
+  --shadow:0 1px 2px rgba(20,50,58,.06),0 8px 24px rgba(20,50,58,.06);
+  --r:18px;
+}
+[data-theme="dark"]{
+  --bg:#0e181b; --card:#16252a; --ink:#edf2f1; --muted:#93a4a8; --line:#24383e;
+  --brand:#0b2227; --brand2:#17383f; --shadow:0 1px 2px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Outfit','Tajawal',system-ui,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--ink);
+  font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+nav{background:var(--brand);color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
+.logo img{width:46px;height:46px;border-radius:14px;object-fit:cover;background:var(--brand2)}
+.logo b{font-size:18px;font-weight:800;display:block;line-height:1.2}
+.logo small{color:#ffffff99;font-size:12px}
+nav button{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;color:#ffffffb8;font-weight:500;text-align:start;width:100%}
+nav button:hover{background:#ffffff12;color:#fff}
+nav button.on{background:var(--gold);color:#1b1305;font-weight:700}
+nav button i{font-style:normal;font-size:18px;width:24px;text-align:center}
+.sync{margin-top:auto;font-size:12.5px;padding:10px 12px;border-radius:12px;background:#ffffff10;color:#ffffffcc;display:flex;gap:8px;align-items:center;width:100%}
+.dot{width:9px;height:9px;border-radius:50%;background:#9aa;flex:none}
+.dot.synced{background:#4fd18b}.dot.pending{background:#f0b84a}.dot.error{background:#ff7a66}
+main{padding:22px clamp(14px,3vw,36px) 40px;max-width:1150px;width:100%;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.month{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}
+.month button{width:38px;height:38px;border-radius:10px;font-size:18px}
+.month button:hover{background:var(--line)}
+.month b{min-width:130px;text-align:center;font-weight:700}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:2px}
+.seg button{padding:8px 16px;border-radius:10px;font-weight:500;color:var(--muted)}
+.seg button.on{background:var(--brand);color:#fff}
+.seg button.on[data-who="mina"]{background:var(--mina)}
+.seg button.on[data-who="marina"]{background:var(--marina)}
+.eye{width:46px;height:46px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:21px;display:grid;place-items:center;flex:none;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.eye:active,body.peek .eye{background:var(--gold);border-color:var(--gold);transform:scale(1.08)}
+body.peek #view,body.peek #form,body.peek .gbody{direction:rtl}
+body.peek .fhead{direction:ltr}
+.feye{position:fixed;bottom:24px;inset-inline-end:24px;z-index:30;width:56px;height:56px;border-radius:50%;font-size:25px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+h1{font-size:24px;margin:0 0 4px;font-weight:800}
+h2{font-size:17px;margin:0 0 12px;font-weight:700}
+.sub{color:var(--muted);font-size:14px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+.hero{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:0;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;inset-inline-end:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#c9973f55,transparent 70%)}
+.hero .big{font-size:42px;font-weight:800;line-height:1.1;margin:6px 0 2px}
+.hero .big small{font-size:16px;font-weight:500;opacity:.8}
+.hero .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;position:relative;z-index:1}
+.pill{background:#ffffff14;border-radius:12px;padding:8px 14px;font-size:13.5px}
+.pill b{display:block;font-size:17px}
+.person{border-top:5px solid var(--c)}
+.person h2{display:flex;align-items:center;gap:12px;font-size:20px}
+.avatar{width:60px;aspect-ratio:9/16;border-radius:12px;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px;position:relative;overflow:hidden;flex:none;box-shadow:0 0 0 2px var(--c)}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.kv:last-of-type{border:0}
+.kv b{font-weight:700}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:6px}
+.bar span{display:block;height:100%;border-radius:9px;background:var(--c,var(--gold))}
+.cat{margin-bottom:12px}
+.cat .l{display:flex;justify-content:space-between;font-size:14.5px}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--k) 12%,transparent);margin-bottom:8px;font-size:14.5px}
+.tx{display:flex;align-items:center;gap:12px;padding:11px 6px;border-bottom:1px solid var(--line);width:100%;text-align:start;border-radius:10px}
+.tx:hover{background:color-mix(in srgb,var(--gold) 9%,transparent)}
+.tx:last-child{border-bottom:0}
+.tx .ic{width:40px;height:40px;border-radius:12px;background:var(--bg);display:grid;place-items:center;font-size:19px;flex:none}
+.tx .t{flex:1;min-width:0}
+.tx .t b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .t>span{font-size:13px;color:var(--muted)}
+.tx .a{font-weight:800;white-space:nowrap}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:20px;color:#fff;background:var(--c);margin-inline-start:4px}
+.btn{background:var(--brand);color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;display:inline-flex;gap:6px;align-items:center}
+[data-theme="dark"] .btn{background:var(--gold);color:#1b1305}
+.btn.gold{background:var(--gold);color:#1b1305}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 40%,transparent)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.empty{text-align:center;color:var(--muted);padding:34px 10px}
+.empty i{font-size:38px;font-style:normal;display:block;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;background:var(--bg);position:relative}
+.chip.paid{background:var(--good);border-color:var(--good);color:#fff}
+.chip.turn{box-shadow:0 0 0 2px var(--gold)}
+.chip.now{font-weight:800}
+.chip.q{padding:9px 14px;font-size:14.5px;font-weight:700;background:var(--card)}
+.chip.q:hover{border-color:var(--gold)}
+dialog{border:0;border-radius:22px;padding:0;width:min(480px,94vw);background:var(--card);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,25,29,.55);backdrop-filter:blur(3px)}
+form.f{padding:22px;display:grid;gap:13px}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fhead .eye{width:40px;height:40px;font-size:18px}
+label{display:grid;gap:5px;font-size:14px;font-weight:500;color:var(--muted)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%;color:var(--ink);outline:0}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px #c9973f33}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;gap:8px;justify-content:space-between;margin-top:6px;flex-wrap:wrap}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#17262b;color:#fff;padding:11px 18px;border-radius:14px;font-size:14.5px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw}
+#toast.show{opacity:1}
+.fab{display:none}
+code{background:var(--bg);padding:1px 6px;border-radius:6px;font-size:13px}
+.chart{display:flex;align-items:flex-end;gap:6px;height:200px;margin-top:8px}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;gap:4px;min-width:0}
+.chart .bars{flex:1;display:flex;align-items:flex-end;gap:3px;width:100%;justify-content:center}
+.chart .bars span{width:42%;max-width:18px;border-radius:5px 5px 0 0;min-height:2px}
+.bi{background:var(--good)}.bo{background:var(--marina)}
+.chart small{font-size:11px;color:var(--muted)}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:13px;margin-inline-end:12px}.lg i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.catrow{display:grid;grid-template-columns:44px 1fr 105px 36px;gap:6px;align-items:center;margin-bottom:6px}
+.catrow>span{text-align:center;font-size:20px}.catrow input{padding:8px 9px}
+.chk{display:flex;align-items:center;gap:8px}.chk input{width:auto}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.more button{text-align:center;font-weight:700}.more i{font-style:normal;font-size:30px;display:block}
+.dim{opacity:.5}
+pre.sum{white-space:pre-wrap;font:inherit;margin:0;line-height:1.9}
+table.t{width:100%;border-collapse:collapse;font-size:14px}table.t td,table.t th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:start}
+[hidden]{display:none!important}
+#gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:linear-gradient(135deg,var(--brand),var(--brand2));overflow:auto}
+.gcard{background:var(--card);border-radius:24px;padding:28px 24px;width:min(400px,100%);display:grid;gap:14px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.35);position:relative}
+.gcard>img{width:96px;height:96px;border-radius:26px;object-fit:cover;margin:0 auto}
+.gcard>.eye{position:absolute;top:14px;inset-inline-end:14px}
+.gcard label{text-align:start}
+.gusers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gusers button{border:2px solid var(--line);border-radius:16px;padding:14px 8px;display:grid;gap:6px;justify-items:center;font-weight:700;background:var(--bg)}
+.gusers button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--card))}
+.gusers .avatar{width:118px;font-size:22px;border-radius:16px}
+#gMsg{color:var(--bad);font-size:14px;min-height:20px}
+#gToggle{color:var(--muted);font-size:14px;text-decoration:underline}
+#gate.wait .gbody{display:none}
+#gate:not(.wait) .gwait{display:none}
+.gbody{display:grid;gap:14px}
+.msync{display:none;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  nav{position:fixed;bottom:0;top:auto;inset-inline:0;height:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20;gap:2px;justify-content:space-around;overflow:visible}
+  .logo,.sync{display:none}
+  nav button{flex-direction:column;gap:1px;font-size:11px;padding:6px 2px;justify-content:center;text-align:center}
+  nav button i{font-size:19px}
+  nav button.xtra{display:none}
+  main{padding-bottom:110px}
+  .hero .big{font-size:34px}
+  .fab{display:grid;place-items:center;position:fixed;bottom:84px;inset-inline-end:16px;width:56px;height:56px;border-radius:50%;background:var(--gold);color:#1b1305;font-size:30px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:15}
+  .msync{display:flex}
+  .feye{bottom:84px;inset-inline-end:auto;inset-inline-start:16px}
+  .month b{min-width:110px}
+}
+@media print{nav,.top,.fab,.feye,.noprint,#toast,#gate{display:none!important}.app{display:block}main{padding:0}.card{box-shadow:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav>
+    <div class="logo"><img src="icon.png" alt="" onerror="this.style.visibility='hidden'"><div><b class="appname"></b><small data-ar="حسابات البيت">Home finances</small></div></div>
+    <button data-tab="home"><i>🏠</i><span data-ar="الرئيسية">Home</span></button>
+    <button data-tab="income"><i>💰</i><span data-ar="القبض">Income</span></button>
+    <button data-tab="expense"><i>🧾</i><span data-ar="المصاريف">Expenses</span></button>
+    <button data-tab="outing"><i>🎉</i><span data-ar="الخروجات">Outings</span></button>
+    <button data-tab="gam"><i>🤝</i><span data-ar="الجمعيات">Gam'eya</span></button>
+    <button data-tab="goals" class="xtra"><i>🎯</i><span data-ar="الأهداف">Goals</span></button>
+    <button data-tab="debts" class="xtra"><i>🧮</i><span data-ar="ديون وسلف">Debts &amp; loans</span></button>
+    <button data-tab="rec" class="xtra"><i>🔁</i><span data-ar="مصاريف ثابتة">Recurring</span></button>
+    <button data-tab="report" class="xtra"><i>📊</i><span data-ar="التقرير السنوي">Yearly report</span></button>
+    <button data-tab="search" class="xtra"><i>🔎</i><span data-ar="بحث">Search</span></button>
+    <button data-tab="settings" class="xtra"><i>⚙️</i><span data-ar="الإعدادات">Settings</span></button>
+    <button data-tab="more"><i>☰</i><span data-ar="المزيد">More</span></button>
+    <button class="sync" data-tab="settings"><span class="dot" id="dot"></span><span id="syncText"></span></button>
+  </nav>
+  <main>
+    <div class="top">
+      <div class="month">
+        <button data-act="prev" aria-label="Previous month">‹</button>
+        <b id="monthLabel"></b>
+        <button data-act="next" aria-label="Next month">›</button>
+      </div>
+      <div class="msync"><span class="dot" id="dot2"></span><span id="syncText2"></span></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="seg">
+          <button data-who="all" data-ar="الكل">All</button>
+          <button data-who="mina" data-ar="مينا">Mina</button>
+          <button data-who="marina" data-ar="مارينا">Marina</button>
+        </div>
+      </div>
+    </div>
+    <div id="view"></div>
+  </main>
+</div>
+<button class="fab" data-act="quick" aria-label="Add">+</button>
+<button class="eye feye" type="button" aria-label="Hold to show Arabic" title="Hold to show Arabic">👁️</button>
+
+<div id="gate"><form class="gcard" id="gform">
+  <button class="eye" type="button" aria-label="Hold to show Arabic" title="Hold to show Arabic">👁️</button>
+  <img src="icon.png" alt="" onerror="this.style.display='none'">
+  <div><h1 style="margin:0" class="appname"></h1><div class="sub" data-ar="حسابات البيت">Home finances</div></div>
+  <div class="gwait sub" data-ar="جاري التحميل…">Loading…</div>
+  <div class="gbody">
+    <div class="gusers">
+      <button type="button" data-gu="mina" style="--c:var(--mina)"><span class="avatar">Mi<img src="mina.jpg" alt="" onerror="this.remove()"></span><span data-ar="مينا">Mina</span></button>
+      <button type="button" data-gu="marina" style="--c:var(--marina)"><span class="avatar">Ma<img src="marina.jpg" alt="" onerror="this.remove()"></span><span data-ar="مارينا">Marina</span></button>
+    </div>
+    <div class="sub" id="gSub"></div>
+    <label><span data-ar="الباسورد">Password</span><input id="gPass" type="password" dir="ltr" autocomplete="current-password"></label>
+    <label id="gPass2L" hidden><span data-ar="تأكيد الباسورد">Confirm password</span><input id="gPass2" type="password" dir="ltr" autocomplete="new-password"></label>
+    <div id="gMsg"></div>
+    <button class="btn" type="submit" id="gBtn" style="justify-content:center"></button>
+    <button type="button" id="gToggle" data-act="gToggle"></button>
+  </div>
+</form></div>
+<dialog id="dlg"><form class="f" id="form"></form></dialog>
+<div id="toast"></div>
+
+<script type="module">
+/* ===================== constants ===================== */
+const SPACE = 'mina-marina';
+const FB_VER = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const LS_PW = 'mm_localpw', LS_LAST = 'mm_last_user', SESS = 'mm_sess';
+const LS = 'mm_items_v1', LS_DEL = 'mm_dels_v1', LS_CFG = 'mm_fbcfg', LS_ME = 'mm_me', LS_THEME = 'mm_theme';
+const EN_M = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const AR_M = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const PCOLOR = { mina:'var(--mina)', marina:'var(--marina)', both:'var(--gold)' };
+
+/* ---------- language: English by default, Arabic while the eye is held ---------- */
+let AR = false;
+const T = (en, ar) => AR ? ar : en;
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2,'0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tt = (en, ar) => `<span data-ar="${esc(ar)}">${esc(en)}</span>`;   // swaps in place, no re-render (used in forms)
+function applyStatic() {
+  document.querySelectorAll('[data-ar]').forEach(el => { if (el.dataset.en === undefined) el.dataset.en = el.textContent; el.textContent = AR ? el.dataset.ar : el.dataset.en; });
+  document.querySelectorAll('[data-ar-ph]').forEach(el => { if (el.dataset.enPh === undefined) el.dataset.enPh = el.placeholder; el.placeholder = AR ? el.dataset.arPh : el.dataset.enPh; });
+  const nm = AR ? (window.APP_NAME_AR || window.APP_NAME) : window.APP_NAME;
+  document.querySelectorAll('.appname').forEach(el => { el.textContent = nm; });
+}
+const PN = { mina:['Mina','مينا'], marina:['Marina','مارينا'], both:['Shared','مشترك'] };
+const P = k => PN[k] ? T(...PN[k]) : '';
+const BASE_CATS = {
+  home:['Rent & home','إيجار وبيت','🏠'], food:['Food & groceries','أكل وبقالة','🛒'], bills:['Bills & subscriptions','فواتير واشتراكات','💡'],
+  transport:['Transport & fuel','مواصلات وبنزين','🚗'], health:['Health & medicine','صحة ودوا','💊'], clothes:['Clothes','لبس','👕'],
+  gifts:['Gifts & occasions','هدايا ومناسبات','🎁'], give:['Donations','تبرعات','🤲'], other:['Other','أخرى','📦'], outing:['Outings','خروجات','🎉']
+};
+const KINDS = { salary:['Salary','مرتب'], bonus:['Bonus','حافز / مكافأة'], extra:['Side work','شغل إضافي'], other:['Other income','دخل آخر'] };
+const KIND_OLD = { 'مرتب':'salary', 'حافز / مكافأة':'bonus', 'شغل إضافي':'extra', 'دخل آخر':'other' };
+const kindName = k => { const d = KINDS[k] || KINDS[KIND_OLD[k]]; return d ? T(...d) : (k || T('Income','قبض')); };
+const TYPES = { income:['Income','قبض'], expense:['Expense','مصروف'], outing:['Outing','خروجة'], gam:["Gam'eya",'جمعية'], goal:['Goal','هدف'], save:['Saving','تحويشة'], debt:['Debt / loan','دين / سلفة'],
+  rec:['Recurring item','بند ثابت'], settle:['Settlement','تسوية'], tpl:['Quick template','قالب سريع'], acct:['Account','حساب'], xfer:['Transfer','تحويل'], event:['Event','مناسبة'], inst:['Installment','قسط'], shop:['Shopping','مشتريات'] };
+const TN = t => TYPES[t] ? T(...TYPES[t]) : t;
+let CATS = {}, CATDEF = {};
+const XTRA = ['goals','debts','rec','report','search','settings'];
+const MORE_ONLY = ['accts','shop','events','inst','tpls','summary','log'];
+const NOCAT = ['outing','personal','inst'];
+let Q = { text:'', type:'', cat:'', from:'', to:'' };
+
+/* ===================== helpers ===================== */
+const money = n => (Math.round((+n||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
+const cur = () => T('EGP','ج.م');
+const egp = n => `${money(n)} <small>${cur()}</small>`;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const ymOf = d => String(d||'').slice(0,7);
+const addM = (ym,k) => { let [y,m] = ym.split('-').map(Number); m = m-1+k; y += Math.floor(m/12); m = ((m%12)+12)%12; return `${y}-${pad(m+1)}`; };
+const mon = i => T(EN_M[i], AR_M[i]);
+const mon3 = i => T(EN_M[i].slice(0,3), AR_M[i].slice(0,6));
+const ymLabel = ym => `${mon(+ym.slice(5)-1)} ${ym.slice(0,4)}`;
+const dayLabel = d => `${+d.slice(8)} ${T(EN_M[+d.slice(5,7)-1].slice(0,3), AR_M[+d.slice(5,7)-1])}`;
+const dayY = d => `${dayLabel(d)} ${d.slice(0,4)}`;
+const nDays = n => T(`${n} day${n===1?'':'s'}`, `${n} يوم`);
+const readLS = (k,f) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } };
+const writeLS = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let toastT; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); };
+const saved = () => toast(T('Saved ✓','اتحفظ ✓'));
+const catOf = c => CATS[c] || CATS.other;
+
+/* ===================== state ===================== */
+let items = readLS(LS, []);
+let dels = readLS(LS_DEL, []);
+let tab = 'home', who = 'all', curYM = ymOf(todayStr());
+let me = readLS(LS_ME, null);
+let fb = null, user = null, col = null, unsub = null;
+let sync = { state:'local', msg:null };
+let authed = false, gateUser = readLS(LS_LAST, 'mina'), gateNew = false;
+const persist = () => writeLS(LS, items);
+const settings = () => items.find(i => i.id === 'settings') || { id:'settings', type:'settings', budgets:{} };
+
+/* ===================== calculations ===================== */
+const share = (person, amt, w) => w === 'all' ? +amt : person === w ? +amt : person === 'both' ? +amt/2 : 0;
+const mine = (it, w) => w === 'all' || it.person === w || it.person === 'both';
+const gamMonths = g => Array.from({length:+g.months||0}, (_,i) => addM(g.start, i));
+const gamPayoutYM = g => addM(g.start, Math.max(1, +g.turn||1) - 1);
+const gamPaidCount = g => gamMonths(g).filter(m => g.paid?.[m]).length;
+const goalName = id => items.find(g => g.id === id)?.name || '';
+
+function stats(ym, w) {
+  let inc = 0, exp = 0, out = 0, outN = 0, gamPay = 0, gamGet = 0, sav = 0, instPay = 0, pers = 0; const cats = {};
+  const bucket = (k, v) => { if (v) cats[k] = (cats[k]||0) + v; };
+  for (const it of items) {
+    if (it.type === 'income' && ymOf(it.date) === ym) inc += share(it.person, it.amount, w);
+    else if (it.type === 'expense' && ymOf(it.date) === ym) { const v = share(it.person, it.amount, w); exp += v; if (it.personal) { pers += v; bucket('personal', v); } else bucket(it.cat, v); }
+    else if (it.type === 'outing' && ymOf(it.date) === ym) { const v = share(it.person, it.amount, w); out += v; if (v) outN++; if (it.personal) { pers += v; bucket('personal', v); } else bucket('outing', v); }
+    else if (it.type === 'save' && ymOf(it.date) === ym) sav += share(it.person, it.amount, w);
+    else if (it.type === 'gam') {
+      if (it.paid?.[ym]) gamPay += share(it.person, it.amount, w);
+      if (it.received && gamPayoutYM(it) === ym) gamGet += share(it.person, it.amount * it.months, w);
+    }
+    else if (it.type === 'inst' && it.paid?.[ym]) { const v = share(it.person, it.amount, w); instPay += v; bucket('inst', v); }
+  }
+  const totalIn = inc + gamGet, totalOut = exp + out + gamPay + instPay + sav;
+  return { inc, exp, out, outN, gamPay, gamGet, sav, instPay, pers, cats, totalIn, totalOut, left: totalIn - totalOut };
+}
+function acctBal(a) {
+  let b = +a.amount || 0;
+  for (const it of items) {
+    if (it.acct === a.id) {
+      if (it.type === 'income') b += +it.amount;
+      else if (['expense','outing','save'].includes(it.type)) b -= +it.amount;
+      else if (it.type === 'gam') b += -gamPaidCount(it) * it.amount + (it.received ? it.amount * it.months : 0);
+      else if (it.type === 'inst') b -= gamPaidCount(it) * it.amount;
+    } else if (it.type === 'xfer') { if (it.from === a.id) b -= +it.amount; if (it.to === a.id) b += +it.amount; }
+  }
+  return b;
+}
+const nextOcc = e => { if (!e.yearly) return e.date; const t = todayStr(); let d = t.slice(0,4) + e.date.slice(4); if (d < t) d = (+t.slice(0,4) + 1) + e.date.slice(4); return d; };
+const daysTo = d => Math.round((new Date(d) - new Date(todayStr())) / 864e5);
+/* category definitions: {key:{en,ar,i}} — custom names typed by the user are used in both languages */
+function buildCats() {
+  const s = settings(), d = {};
+  for (const [k,[en,ar,i]] of Object.entries(BASE_CATS)) if (k !== 'outing') { const c = s.catNames?.[k]; d[k] = { en: c || en, ar: c || ar, i }; }
+  for (const c of s.cats || []) d[c.k] = { en: c.n, ar: c.n, i: c.i || '🏷️' };
+  const oc = s.catNames?.outing; d.outing = { en: oc || BASE_CATS.outing[0], ar: oc || BASE_CATS.outing[1], i: BASE_CATS.outing[2] };
+  d.personal = { en:'Personal allowance', ar:'مصروف شخصي', i:'🙋' }; d.inst = { en:'Installments', ar:'أقساط', i:'💳' };
+  CATDEF = d; CATS = {}; for (const [k,v] of Object.entries(d)) CATS[k] = [T(v.en, v.ar), v.i];
+}
+/* settlement: positive = Marina owes Mina, negative = Mina owes Marina */
+function balance() {
+  let b = 0;
+  for (const it of items) {
+    if ((it.type === 'expense' || it.type === 'outing') && it.payer) { const a = +it.amount, ms = share(it.person, a, 'mina'); if (it.payer === 'mina') b += a - ms; else b -= ms; }
+    else if (it.type === 'settle') b += it.from === 'mina' ? +it.amount : -it.amount;
+  }
+  return Math.round(b*100)/100;
+}
+/* recurring items + auto-paid installments */
+function runRecurring() {
+  if (!authed) return;
+  const now = ymOf(todayStr());
+  for (const r of items.filter(i => i.type === 'rec' && i.active !== false)) {
+    let m = r.last ? addM(r.last, 1) : (r.start || now);
+    if (m < addM(now, -11)) m = addM(now, -11);
+    if (m > now) continue;
+    for (; m <= now; m = addM(m, 1)) {
+      const dim = new Date(+m.slice(0,4), +m.slice(5), 0).getDate();
+      const it = { id:`r_${r.id}_${m}`, type:r.kind === 'income' ? 'income' : 'expense', person:r.person, amount:+r.amount, date:`${m}-${pad(Math.min(+r.day||1, dim))}`, note:r.note||'', auto:true, createdAt:Date.now() };
+      if (it.type === 'income') { it.kind = r.incKind || 'salary'; if (it.person === 'both') it.person = r.payer || 'mina'; }
+      else { it.cat = r.cat || 'other'; it.payer = r.payer || ''; }
+      if (r.acct) it.acct = r.acct;
+      saveItem(it, true, 'auto');
+    }
+    put({ ...r, last: now });
+  }
+  for (const g of items.filter(i => (i.type === 'gam' || i.type === 'inst') && i.auto)) {
+    const from = g.autoLast ? addM(g.autoLast, 1) : now, ms = gamMonths(g).filter(m => m >= from && m <= now && !g.paid?.[m]);
+    if (ms.length || g.autoLast !== now) { const n = { ...g, paid: { ...(g.paid||{}) }, autoLast: now }; ms.forEach(m => n.paid[m] = true); put(n); }
+  }
+}
+
+/* ===================== storage & sync ===================== */
+const clean = it => { const o = {...it}; delete o._local; return JSON.parse(JSON.stringify(o)); };
+function push(it) {
+  if (!col) return;
+  fb.fsM.setDoc(fb.fsM.doc(col, it.id), clean(it)).catch(e => toast(T('Cloud save problem: ','مشكلة في الحفظ على السحابة: ') + (e.code||e.message)));
+}
+function put(it) {
+  it.updatedAt = Date.now(); if (me) it.by = me;
+  if (!col) it._local = true;
+  const i = items.findIndex(x => x.id === it.id);
+  if (i >= 0) items[i] = it; else items.push(it);
+  persist(); push(it);
+}
+function drop(id) {
+  items = items.filter(x => x.id !== id); persist();
+  if (col) fb.fsM.deleteDoc(fb.fsM.doc(col, id)).catch(e => toast(T('Delete problem: ','مشكلة في الحذف: ') + (e.code||e.message)));
+  else { dels.push(id); writeLS(LS_DEL, dels); }
+}
+const LOGGED = ['income','expense','outing','gam','goal','save','debt','rec','settle','acct','xfer','event','inst'];
+const refOf = it => ({ type:it.type, kind:it.kind, cat:it.cat, note:it.note, title:it.title, name:it.name || (it.type === 'save' ? goalName(it.goalId) : undefined), amount:it.amount });
+function describe(r) {
+  if (!r || typeof r === 'string') return r || '';
+  const n = r.type === 'income' ? kindName(r.kind) : r.type === 'expense' ? catOf(r.cat)[0] + (r.note ? ' (' + r.note + ')' : '') : (r.title || r.name || r.note || '');
+  return `${TN(r.type)}${n ? ': ' + n : ''}${r.amount != null ? ' — ' + money(r.amount) + ' ' + cur() : ''}`;
+}
+function log(action, it) { if (LOGGED.includes(it.type)) put({ id:'l_' + uid(), type:'log', action, ref: clean(refOf(it)), at: Date.now() }); }
+function saveItem(it, silent, action) {
+  const existed = items.some(x => x.id === it.id);
+  put(it); log(action || (existed ? 'edit' : 'add'), it);
+  if (!silent) render();
+}
+function removeItem(id) {
+  const it = items.find(x => x.id === id); if (!it) return;
+  drop(id); log('del', it);
+  if (it.type === 'goal') items.filter(s => s.type === 'save' && s.goalId === id).forEach(s => drop(s.id));
+  if (it.receipt) { try { localStorage.removeItem('mm_rc_' + id); } catch {} if (col) fb.fsM.deleteDoc(rcDoc(id)).catch(() => {}); }
+  render();
+}
+/* receipt photos: shrunk and stored in Firestore itself (no Storage needed) */
+const rcDoc = id => fb.fsM.doc(fb.db, 'spaces', SPACE, 'receipts', id);
+function shrink(file) {
+  return new Promise((ok, bad) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      let data = '';
+      for (const [mx, q] of [[1100,.62],[800,.5],[600,.4]]) {
+        const k = Math.min(1, mx / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        data = c.toDataURL('image/jpeg', q); if (data.length < 700000) break;
+      }
+      URL.revokeObjectURL(url); data.length < 950000 ? ok(data) : bad();
+    };
+    img.onerror = bad; img.src = url;
+  });
+}
+function saveReceipt(id, data) {
+  if (col) fb.fsM.setDoc(rcDoc(id), { data, at: Date.now() }).catch(() => toast(T('Could not upload the receipt photo','تعذر رفع صورة الفاتورة')));
+  else { try { localStorage.setItem('mm_rc_' + id, data); } catch { toast(T('Not enough device storage for the photo','مساحة الجهاز مش كفاية لحفظ الصورة')); } }
+}
+async function getReceipt(id) {
+  const l = localStorage.getItem('mm_rc_' + id); if (l) return l;
+  if (col) { const d = await fb.fsM.getDoc(rcDoc(id)); return d.exists() ? d.data().data : null; }
+  return null;
+}
+function parseCfg(t) {
+  const o = {};
+  for (const m of String(t).matchAll(/(apiKey|authDomain|projectId|storageBucket|messagingSenderId|appId|measurementId)["']?\s*:\s*["']([^"']+)["']/g)) o[m[1]] = m[2];
+  return o.apiKey && o.projectId ? o : null;
+}
+const getCfg = () => window.FIREBASE_CONFIG || readLS(LS_CFG, null);
+/* msg is [en, ar] or null */
+function setSync(state, msg = null) { sync = { state, msg }; renderSync(); }
+const syncMsg = () => sync.msg ? T(...sync.msg) : '';
+
+async function initCloud() {
+  const cfg = getCfg();
+  if (!cfg) return setSync('local');
+  setSync('pending', ['Connecting…','جاري الاتصال…']);
+  try {
+    const [appM, authM, fsM] = await Promise.all([import(FB_VER+'firebase-app.js'), import(FB_VER+'firebase-auth.js'), import(FB_VER+'firebase-firestore.js')]);
+    const app = appM.initializeApp(cfg);
+    let db;
+    try { db = fsM.initializeFirestore(app, { localCache: fsM.persistentLocalCache({ tabManager: fsM.persistentMultipleTabManager() }) }); }
+    catch { db = fsM.getFirestore(app); }
+    const auth = authM.getAuth(app);
+    fb = { authM, fsM, db, auth };
+    authM.onAuthStateChanged(auth, u => {
+      user = u; if (unsub) { unsub(); unsub = null; } col = null;
+      $('#gate').classList.remove('wait');
+      const name = u && Object.keys(window.USER_EMAILS).find(k => window.USER_EMAILS[k].toLowerCase() === (u.email||'').toLowerCase());
+      if (u && !name) { authM.signOut(auth); return gateMsg(T('This account is not one of the app users','الحساب ده مش من يوزرات السيستم')); }
+      if (u) { enter(name); startSync(); } else { setSync('signedout'); lock(); }
+    });
+  } catch (e) { setSync('offline', ['No connection','مفيش اتصال']); $('#gate').classList.remove('wait'); renderGate(); gateMsg(T('No internet — connect and refresh the page','مفيش اتصال بالنت — افتح النت واعمل تحديث للصفحة')); }
+}
+function startSync() {
+  const { fsM, db } = fb;
+  col = fsM.collection(db, 'spaces', SPACE, 'items');
+  for (const it of items) if (it._local) { delete it._local; push(it); }
+  for (const id of dels) fsM.deleteDoc(fsM.doc(col, id)).catch(()=>{});
+  dels = []; writeLS(LS_DEL, dels);
+  for (const k of Object.keys(localStorage).filter(k => k.startsWith('mm_rc_')))
+    fsM.setDoc(rcDoc(k.slice(6)), { data: localStorage.getItem(k), at: Date.now() }).then(() => localStorage.removeItem(k)).catch(() => {});
+  setSync('pending', ['Syncing…','جاري المزامنة…']);
+  let first = true;
+  unsub = fsM.onSnapshot(col, { includeMetadataChanges:true }, snap => {
+    const m = snap.metadata;
+    if (m.fromCache && snap.empty && items.length) return setSync('pending', ['Waiting for internet…','في انتظار النت…']);
+    if (!first) { let n = 0; for (const ch of snap.docChanges()) { const x = ch.doc.data();
+      if (ch.type === 'added' && x.type === 'log' && x.by && x.by !== me && x.action !== 'auto' && !ch.doc.metadata.hasPendingWrites && x.at > Date.now() - 6e5 && n++ < 3) {
+        const verb = { add:['added','ضاف'], edit:['edited','عدّل'], del:['deleted','مسح'] }[x.action] || ['',''];
+        const msg = `${P(x.by)} ${T(...verb)} ${describe(x.ref || x.what)}`; if (document.hidden) notify(msg); else if (authed) toast(msg); } } }
+    first = false;
+    items = snap.docs.map(d => d.data()); persist();
+    setSync(m.hasPendingWrites || m.fromCache ? 'pending' : 'synced', m.fromCache ? ['Offline — will sync when back online','أوفلاين — هيتزامن لما النت يرجع'] : m.hasPendingWrites ? ['Uploading…','جاري الرفع…'] : null);
+    if (!m.fromCache && !m.hasPendingWrites) runRecurring();
+    render(true);
+  }, err => {
+    col = null;
+    setSync('error', err.code === 'permission-denied' ? ['This account is not allowed — check firestore.rules','الإيميل ده مش مسموح له — راجع firestore.rules'] : [err.code || err.message, err.code || err.message]);
+    render();
+  });
+}
+const AUTH_ERR = {
+  'auth/email-already-in-use':['This user already has a password — sign in with it','اليوزر ده معمول له باسورد قبل كده — ادخل بيه'],
+  'auth/weak-password':['Weak password — at least 6 characters','الباسورد ضعيف — 6 حروف على الأقل'],
+  'auth/operation-not-allowed':['Enable Email/Password in Firebase > Authentication','فعّل Email/Password في Firebase > Authentication'],
+  'auth/too-many-requests':['Too many attempts — wait a bit','محاولات كتير — استنى شوية'],
+  'auth/requires-recent-login':['Sign out and in again, then change the password','سجّل خروج وادخل تاني وبعدين غيّر الباسورد'],
+  'auth/invalid-credential':['Wrong password','الباسورد غلط'], 'auth/wrong-password':['Wrong password','الباسورد غلط'],
+  'auth/user-not-found':['No password set for this user yet','اليوزر ده لسه ملوش باسورد'], 'auth/network-request-failed':['No internet','مفيش نت']
+};
+const authErr = e => AUTH_ERR[e.code] ? T(...AUTH_ERR[e.code]) : (T('Failed: ','تعذر: ') + (e.code || e.message));
+
+/* ===================== auto-lock & notifications ===================== */
+let lockMin = +readLS('mm_lock', 0) || 0, lastAct = Date.now(), softLocked = false;
+['pointerdown','keydown'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, true));
+setInterval(() => { if (authed && lockMin && Date.now() - lastAct > lockMin * 60000) softLock(); }, 10000);
+function softLock() { authed = false; softLocked = true; gateUser = me; gateNew = false; if (dlg.open) dlg.close(); $('#gate').hidden = false; renderGate(); render(); }
+const notifOn = () => !!readLS('mm_notif', false) && 'Notification' in window && Notification.permission === 'granted';
+async function notify(body) {
+  if (!notifOn()) return;
+  try {
+    const reg = 'serviceWorker' in navigator && location.protocol.startsWith('http') ? await navigator.serviceWorker.getRegistration() : null;
+    if (reg) reg.showNotification(window.APP_NAME, { body, icon:'icon.png', tag:'mm' }); else new Notification(window.APP_NAME, { body, icon:'icon.png' });
+  } catch {}
+}
+
+/* ===================== sign-in ===================== */
+async function hash(s) {
+  if (globalThis.crypto?.subtle) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join(''); }
+  let h = 5381; for (const c of s) h = (h*33 ^ c.charCodeAt(0)) >>> 0; return 'x' + h;
+}
+const gateMsg = m => { $('#gMsg').textContent = m || ''; };
+const gateIsNew = () => softLocked ? false : getCfg() ? gateNew : !readLS(LS_PW, {})[gateUser];
+function renderGate() {
+  const cfg = getCfg(), isNew = gateIsNew();
+  document.querySelectorAll('[data-gu]').forEach(b => b.classList.toggle('on', b.dataset.gu === gateUser));
+  $('#gPass2L').hidden = !isNew;
+  $('#gBtn').textContent = isNew ? T('Create password & sign in','إنشاء الباسورد والدخول') : T('Sign in','دخول');
+  $('#gToggle').hidden = !cfg || softLocked; document.querySelector('.gusers').hidden = softLocked;
+  $('#gToggle').textContent = gateNew ? T('I have a password — sign in','عندي باسورد — دخول') : T('First time? Create a password','أول مرة؟ اعمل باسورد جديد');
+  $('#gSub').textContent = softLocked ? T(`Locked — enter ${P(gateUser)}'s password`, `السيستم اتقفل — اكتب باسورد ${P(gateUser)}`)
+    : isNew ? T(`First time — choose a password for ${P(gateUser)}`, `أول مرة — اختار باسورد لـ${P(gateUser)}`) : T(`Hi ${P(gateUser)} — enter your password`, `أهلاً ${P(gateUser)} — اكتب الباسورد`);
+}
+function enter(u) { me = u; writeLS(LS_ME, u); writeLS(LS_LAST, u); authed = true; $('#gate').hidden = true; $('#gPass').value = $('#gPass2').value = ''; gateMsg(''); if (!getCfg()) runRecurring(); render(); }
+function lock() { authed = false; softLocked = false; if (dlg.open) dlg.close(); $('#gate').hidden = false; renderGate(); render(); }
+async function gateSubmit() {
+  const p = $('#gPass').value, isNew = gateIsNew(); gateMsg('');
+  if (p.length < 6) return gateMsg(T('Password must be at least 6 characters','الباسورد لازم 6 حروف على الأقل'));
+  if (isNew && p !== $('#gPass2').value) return gateMsg(T('The two passwords do not match','الباسوردين مش زي بعض'));
+  if (softLocked) {
+    const st = readLS(LS_PW, {}), h = await hash(gateUser + ':' + p);
+    if (st[gateUser] !== h) {
+      if (!(fb && user)) return gateMsg(T('Wrong password','الباسورد غلط'));
+      try { await fb.authM.reauthenticateWithCredential(fb.auth.currentUser, fb.authM.EmailAuthProvider.credential(window.USER_EMAILS[gateUser], p)); st[gateUser] = h; writeLS(LS_PW, st); }
+      catch (e) { return gateMsg(authErr(e)); }
+    }
+    softLocked = false; lastAct = Date.now(); return enter(gateUser);
+  }
+  if (getCfg()) {
+    if (!fb) return gateMsg(T('Still connecting… try again in a moment','لسه بيتصل… جرب كمان لحظة'));
+    const email = window.USER_EMAILS[gateUser];
+    try { await (isNew ? fb.authM.createUserWithEmailAndPassword(fb.auth, email, p) : fb.authM.signInWithEmailAndPassword(fb.auth, email, p)); gateNew = false; const st = readLS(LS_PW, {}); st[gateUser] = await hash(gateUser + ':' + p); writeLS(LS_PW, st); }
+    catch (e) { gateMsg(authErr(e)); }
+  } else {
+    const store = readLS(LS_PW, {}), h = await hash(gateUser + ':' + p);
+    if (isNew) { store[gateUser] = h; writeLS(LS_PW, store); }
+    else if (store[gateUser] !== h) return gateMsg(T('Wrong password','الباسورد غلط'));
+    try { sessionStorage.setItem(SESS, gateUser); } catch {}
+    enter(gateUser);
+  }
+}
+$('#gform').addEventListener('submit', e => { e.preventDefault(); gateSubmit(); });
+
+/* ===================== rendering ===================== */
+function renderSync() {
+  const TXT = { local:T('Local only (no sync)','محلي فقط (من غير مزامنة)'), signedout:T('Sign in to sync','سجّل دخول للمزامنة'), synced:T('Synced ✓','متزامن ✓'), pending:syncMsg() || T('Syncing…','جاري المزامنة…'), offline:syncMsg(), error:syncMsg() || T('Error','خطأ') };
+  const cls = sync.state === 'synced' ? 'synced' : sync.state === 'pending' ? 'pending' : sync.state === 'error' ? 'error' : '';
+  for (const [d,t] of [['#dot','#syncText'],['#dot2','#syncText2']]) { $(d).className = 'dot ' + cls; $(t).textContent = TXT[sync.state] || ''; }
+}
+const tagP = p => PN[p] ? `<span class="tag" style="--c:${PCOLOR[p]}">${P(p)}</span>` : '';
+function txRow(it, full) {
+  const inc = it.type === 'income', c = catOf(it.cat);
+  const [title, ic] = inc ? [kindName(it.kind), '💰'] : it.type === 'outing' ? [it.title || TN('outing'), '🎉'] : it.type === 'save' ? [T('Saving: ','تحويش: ') + goalName(it.goalId), '🎯'] : [c[0], c[1]];
+  const extra = [it.note && esc(it.note), it.payer && it.payer !== it.person && (T('paid by ','دفع: ') + P(it.payer)), it.personal && T('🙋 personal','🙋 شخصي'), it.auto && T('🔁 auto','🔁 تلقائي'), it.receipt && T('📎 receipt','📎 فاتورة')].filter(Boolean).map(x => ' · ' + x).join('');
+  return `<button class="tx" data-edit="${esc(it.id)}"><span class="ic">${ic}</span>
+    <span class="t"><b>${esc(title)} ${tagP(it.person)}</b><span>${full ? dayY(it.date) : dayLabel(it.date)}${extra}</span></span>
+    <span class="a ${inc?'pos':'neg'}">${inc?'+':'−'}${money(it.amount)}</span></button>`;
+}
+const empty = (i,t) => `<div class="empty"><i>${i}</i>${t}</div>`;
+const monthTx = types => items.filter(i => types.includes(i.type) && ymOf(i.date) === curYM && mine(i, who)).sort((a,b) => b.date.localeCompare(a.date) || (b.updatedAt||0) - (a.updatedAt||0));
+const kv = (l, v, cls = '') => `<div class="kv"><span>${l}</span><b class="${cls}">${v}</b></div>`;
+const head = (h, sub, btn = '') => `<div class="head"><div><h1>${h}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${btn}</div>`;
+const editBtn = id => `<button class="btn ghost" style="padding:6px 12px" data-edit="${esc(id)}">${T('Edit','تعديل')}</button>`;
+
+function personCard(p) {
+  const s = stats(curYM, p), pct = s.totalIn ? Math.min(100, s.totalOut / s.totalIn * 100) : (s.totalOut ? 100 : 0), al = +settings().allow?.[p] || 0;
+  return `<div class="card person" style="--c:${PCOLOR[p]}">
+    <h2><span class="avatar">${PN[p][0].slice(0,2)}<img src="${p}.jpg" alt="" onerror="this.remove()"></span>${P(p)}</h2>
+    ${kv(T('Income','القبض'), egp(s.inc), 'pos')}
+    ${s.gamGet ? kv(T("Gam'eya payout",'قبض جمعية'), egp(s.gamGet), 'pos') : ''}
+    ${kv(T('Expenses','المصاريف'), egp(s.exp))}
+    ${kv(T('Outings','الخروجات'), egp(s.out))}
+    ${kv(T("Gam'eya installments",'أقساط الجمعيات'), egp(s.gamPay))}
+    ${s.sav ? kv(T('Saved for goals','تحويش للأهداف'), egp(s.sav)) : ''}
+    ${s.instPay ? kv(T('Installments','أقساط'), egp(s.instPay)) : ''}
+    ${al ? `<div class="kv" style="display:block;border:0"><div style="display:flex;justify-content:space-between"><span>🙋 ${T('Personal allowance','المصروف الشخصي')}</span><b class="${s.pers>al?'neg':''}">${money(s.pers)} ${T('of','من')} ${money(al)}</b></div><div class="bar"><span style="width:${Math.min(100, s.pers/al*100)}%;${s.pers>al?'background:var(--bad)':''}"></span></div></div>` : ''}
+    ${kv(T('Left','الباقي'), egp(s.left), s.left<0?'neg':'pos')}
+    <div class="bar"><span style="width:${pct}%;${pct>=100?'background:var(--bad)':''}"></span></div>
+    <div class="sub" style="margin-top:4px">${T(`Spent ${Math.round(pct)}% of this month's income`, `صرف ${Math.round(pct)}% من دخل الشهر`)}</div>
+  </div>`;
+}
+
+const VIEWS = {
+  home() {
+    const s = stats(curYM, who), prev = stats(addM(curYM,-1), who), bud = settings().budgets || {}, alerts = [];
+    const dayNote = g => g.day ? T(` — due on day ${+g.day}`, ` — ميعاده يوم ${+g.day}`) : '';
+    for (const g of items.filter(i => i.type === 'gam' && mine(i, who))) {
+      if (gamMonths(g).includes(curYM) && !g.paid?.[curYM]) alerts.push(['var(--warn)','⏰', T(`Gam'eya <b>${esc(g.name)}</b> installment (${money(g.amount)} EGP) not paid yet`, `قسط جمعية <b>${esc(g.name)}</b> (${money(g.amount)} ج.م) لسه متدفعش`) + dayNote(g)]);
+      const py = gamPayoutYM(g);
+      if (!g.received && py >= curYM) alerts.push(['var(--good)','🎁', T(`${py===curYM?'This month':'In '+ymLabel(py)} it is ${P(g.person)}'s turn to collect gam'eya <b>${esc(g.name)}</b>: ${money(g.amount*g.months)} EGP`, `${py===curYM?'الشهر ده':'في '+ymLabel(py)} دور ${P(g.person)} يقبض جمعية <b>${esc(g.name)}</b>: ${money(g.amount*g.months)} ج.م`)]);
+    }
+    if (who === 'all') for (const [c,lim] of Object.entries(bud)) if (lim > 0 && (s.cats[c]||0) > lim) alerts.push(['var(--bad)','⚠️', T(`Over budget on <b>${esc(catOf(c)[0])}</b>: ${money(s.cats[c])} of ${money(lim)} EGP`, `عدّيتوا ميزانية <b>${esc(catOf(c)[0])}</b>: ${money(s.cats[c])} من ${money(lim)} ج.م`)]);
+    for (const g of items.filter(i => i.type === 'inst' && mine(i, who))) if (gamMonths(g).includes(curYM) && !g.paid?.[curYM]) alerts.push(['var(--warn)','💳', T(`Installment <b>${esc(g.name)}</b> (${money(g.amount)} EGP) not paid yet`, `قسط <b>${esc(g.name)}</b> (${money(g.amount)} ج.م) لسه متدفعش`) + dayNote(g)]);
+    for (const e of items.filter(i => i.type === 'event')) { const d = daysTo(nextOcc(e)); if (d >= 0 && d <= 14) alerts.push(['var(--mina)','📅', `<b>${esc(e.name)}</b> ${d ? T('in ' + nDays(d), 'بعد ' + nDays(d)) : T('today','النهارده')}${e.amount ? T(` — budget ${money(e.amount)} EGP`, ` — ميزانية ${money(e.amount)} ج.م`) : ''}`]); }
+    for (const p of who === 'all' ? ['mina','marina'] : [who]) { const al = +settings().allow?.[p] || 0, sp = stats(curYM, p).pers; if (al && sp > al) alerts.push(['var(--bad)','🙋', T(`${P(p)} went over the personal allowance: ${money(sp)} of ${money(al)} EGP`, `${P(p)} عدّى المصروف الشخصي: ${money(sp)} من ${money(al)} ج.م`)]); }
+    for (const d of items.filter(i => i.type === 'debt' && !i.done && i.due && mine(i, who))) {
+      const days = daysTo(d.due), txt = d.dir === 'lent' ? T(`<b>${esc(d.name)}</b> owes you ${money(d.amount)} EGP`, `ليكم عند <b>${esc(d.name)}</b> ${money(d.amount)} ج.م`) : T(`You owe <b>${esc(d.name)}</b> ${money(d.amount)} EGP`, `عليكم لـ <b>${esc(d.name)}</b> ${money(d.amount)} ج.م`);
+      if (days < 0) alerts.push(['var(--bad)','⏳', txt + T(` — overdue by ${nDays(-days)}`, ` — الميعاد فات من ${nDays(-days)}`)]);
+      else if (days <= 7) alerts.push(['var(--warn)','📅', txt + (days ? T(` — ${nDays(days)} left`, ` — فاضل ${nDays(days)}`) : T(' — due today',' — الميعاد النهارده'))]);
+    }
+    if (!s.inc && curYM === ymOf(todayStr())) alerts.push(['var(--mina)','💡', T('No income recorded yet this month','لسه مفيش قبض متسجل الشهر ده')]);
+    if (prev.totalOut && s.totalOut) { const d = Math.round((s.totalOut - prev.totalOut) / prev.totalOut * 100); if (Math.abs(d) >= 5) alerts.push([d>0?'var(--warn)':'var(--good)', d>0?'📈':'📉', T(`Spending is ${d>0?'up':'down'} ${Math.abs(d)}% vs ${ymLabel(addM(curYM,-1))}`, `المصروف ${d>0?'زاد':'قل'} ${Math.abs(d)}% عن ${ymLabel(addM(curYM,-1))}`)]); }
+    const catRows = Object.entries(s.cats).sort((a,b) => b[1]-a[1]), max = Math.max(1, ...catRows.map(c => c[1]));
+    const recent = monthTx(['income','expense','outing','save']).slice(0,7);
+    let fc = ''; const tdy = todayStr(), dom = +tdy.slice(8);
+    if (curYM === ymOf(tdy) && dom >= 3 && s.totalIn > 0) {
+      const dim = new Date(+curYM.slice(0,4), +curYM.slice(5), 0).getDate(); let v = 0, due = 0;
+      for (const it of items) {
+        if (((it.type === 'expense' && !it.auto) || it.type === 'outing') && ymOf(it.date) === curYM && it.date <= tdy) v += share(it.person, it.amount, who);
+        else if ((it.type === 'gam' || it.type === 'inst') && gamMonths(it).includes(curYM) && !it.paid?.[curYM]) due += share(it.person, it.amount, who);
+      }
+      const pr = money(Math.round(s.left - v/dom*(dim-dom) - due));
+      fc = T(`At this pace, about ${pr} EGP should be left at month end`, `بمعدل صرفكم ده، المتوقع يفضل آخر الشهر حوالي ${pr} ج.م`);
+    }
+    const tpls = items.filter(i => i.type === 'tpl');
+    const quickCard = `<div class="card noprint"><h2>⚡ ${T('Quick add','إضافة سريعة')}</h2><div class="chips" style="margin:0">${tpls.map(t => `<button class="chip q" data-tpl="${esc(t.id)}">${esc(t.icon||'⚡')} ${esc(t.name)}${t.amount ? ' · ' + money(t.amount) : ''}</button>`).join('')}<button class="chip q" data-add="tpl" style="border-style:dashed">+ ${T('New template','قالب جديد')}</button></div>${tpls.length ? '' : `<div class="sub" style="margin-top:8px">${T('Make a template for things you repeat (fuel, supermarket, coffee) and log them in one tap.','اعمل قالب للحاجات اللي بتتكرر (بنزين، سوبر ماركت، قهوة) وسجّلها بضغطة.')}</div>`}</div>`;
+    const bal = balance(), lastSet = items.filter(i => i.type === 'settle').sort((a,b) => (b.createdAt||0) - (a.createdAt||0))[0];
+    const settleCard = `<div class="card"><h2>⚖️ ${T('Settle up','التسوية بينكم')}</h2>${Math.abs(bal) < 0.01 ? `<div class="sub">${T('All square 👌 nobody owes anything','خالصين 👌 محدش عليه حاجة للتاني')}</div>` : `${kv(bal > 0 ? T('Marina owes Mina','مارينا عليها لمينا') : T('Mina owes Marina','مينا عليه لمارينا'), `<span style="font-size:20px">${egp(Math.abs(bal))}</span>`)}<div class="sub">${T('From expenses one of you paid for the other or for shared items (all months)','من المصاريف اللي واحد دفعها عن التاني أو عن المشترك (كل الشهور)')}</div><div class="actions"><button class="btn gold" data-act="settle">${T('We settled ✓','اتحاسبنا ✓')}</button></div>`}${lastSet ? `<button class="tx" data-edit="${esc(lastSet.id)}" style="margin-top:8px"><span class="ic">⚖️</span><span class="t"><b>${T('Last settlement','آخر تسوية')}: ${money(lastSet.amount)} ${cur()}</b><span>${T(`${P(lastSet.from)} paid ${P(lastSet.to)}`, `${P(lastSet.from)} دفع لـ${P(lastSet.to)}`)} · ${dayLabel(lastSet.date)} — ${T('tap to undo','اضغط للتراجع')}</span></span></button>` : ''}</div>`;
+    const saveRate = s.totalIn > 0 ? Math.round(s.left / s.totalIn * 100) : 0;
+    return `
+    <div class="grid">
+      <div class="card hero">
+        <div style="opacity:.8">${T('Left from','الباقي من')} ${ymLabel(curYM)} (${who==='all' ? T('Mina & Marina','مينا ومارينا') : P(who)})</div>
+        <div class="big">${money(s.left)} <small>${cur()}</small></div>
+        <div style="opacity:.8;font-size:14px">${s.totalIn>0 ? T(`Savings rate ${saveRate}%`, `نسبة التوفير ${saveRate}%`) : T('Record your income to complete the picture','سجّل القبض عشان الحسبة تكمل')}</div>${fc ? `<div style="font-size:14.5px;margin-top:4px;position:relative;z-index:1">🔮 ${fc}</div>` : ''}
+        <div class="row">
+          <div class="pill">${T('Income','الدخل')}<b>${money(s.totalIn)}</b></div>
+          <div class="pill">${T('Expenses','المصاريف')}<b>${money(s.exp)}</b></div>
+          <div class="pill">${T('Outings','الخروجات')} (${s.outN})<b>${money(s.out)}</b></div>
+          <div class="pill">${T("Gam'eya",'الجمعيات')}<b>${money(s.gamPay)}</b></div>${s.sav ? `<div class="pill">${T('Saved','تحويش')}<b>${money(s.sav)}</b></div>` : ''}${s.instPay ? `<div class="pill">${T('Installments','أقساط')}<b>${money(s.instPay)}</b></div>` : ''}
+          <button class="pill noprint" data-tab="summary" style="color:#fff;font-weight:700">📄 ${T('Month summary','ملخص الشهر')}</button>
+        </div>
+      </div>
+      <div class="grid g2">${who==='all' ? personCard('mina')+personCard('marina') : personCard(who)}</div>
+      <div class="grid g2">
+        <div class="card"><h2>${T('Alerts','تنبيهات')}</h2>${alerts.length ? alerts.map(a => `<div class="alert" style="--k:${a[0]}"><span>${a[1]}</span><span>${a[2]}</span></div>`).join('') : `<div class="sub">${T('All good, no alerts 👌','كله تمام، مفيش تنبيهات 👌')}</div>`}</div>
+        <div class="card"><h2>${T('Where is the money going?','المصروف رايح فين؟')}</h2>${catRows.length ? catRows.map(([c,v]) => { const lim = who==='all' ? +bud[c]||0 : 0, over = lim && v > lim; return `<div class="cat"><div class="l"><span>${catOf(c)[1]} ${esc(catOf(c)[0])}</span><b class="${over?'neg':''}">${money(v)}${lim?` ${T('of','من')} ${money(lim)}`:''}</b></div><div class="bar"><span style="width:${(lim ? Math.min(1, v/lim) : v/max)*100}%;${over?'background:var(--bad)':''}"></span></div></div>`; }).join('') : empty('🧾', T('No expenses this month','مفيش مصاريف الشهر ده'))}</div>
+      </div>
+      ${quickCard}
+      ${settleCard}
+      <div class="card"><div class="head"><h2 style="margin:0">${T('Recent activity','آخر الحركات')}</h2><button class="btn gold" data-act="quick">+ ${T('Add','إضافة')}</button></div>
+        ${recent.length ? recent.map(r => txRow(r)).join('') : empty('✨', T('Start by recording your first entry','ابدأ بتسجيل أول حركة'))}</div>
+    </div>`;
+  },
+  list(type, title, subT, icon, addLbl) {
+    const rows = monthTx([type]), total = rows.reduce((a,i) => a + share(i.person, i.amount, who), 0);
+    return head(title, `${subT} · ${ymLabel(curYM)}`, `<button class="btn" data-add="${type}">+ ${addLbl}</button>`) +
+      `<div class="card" style="margin-bottom:14px">${kv(T('Total','الإجمالي') + (who==='all' ? '' : ` (${P(who)})`), `<span style="font-size:20px">${egp(total)}</span>`, type==='income'?'pos':'')}<div class="sub">${rows.length} ${T('entries','حركة')}</div></div>
+      <div class="card">${rows.length ? rows.map(r => txRow(r)).join('') : empty(icon, T('Nothing recorded in ','مفيش حاجة متسجلة في ') + ymLabel(curYM))}</div>`;
+  },
+  income: () => VIEWS.list('income', T('Income','القبض'), T('Salaries and any other income','مرتبات وأي دخل تاني'), '💰', T('New income','قبض جديد')),
+  expense: () => VIEWS.list('expense', T('Expenses','المصاريف'), T('Household and personal expenses','مصاريف البيت والشخصية'), '🧾', T('New expense','مصروف جديد')),
+  outing: () => VIEWS.list('outing', T('Outings','الخروجات'), T('Trips, restaurants, cinema, travel','فسح، مطاعم، سينما، سفر'), '🎉', T('New outing','خروجة جديدة')),
+  gam() {
+    const gs = items.filter(i => i.type === 'gam' && mine(i, who)).sort((a,b) => b.start.localeCompare(a.start));
+    return head(T("Gam'eya (savings circles)",'الجمعيات'), T('Tap a month to mark its installment as paid','اضغط على الشهر عشان تعلّم إن القسط اتدفع'), `<button class="btn" data-add="gam">+ ${T("New gam'eya",'جمعية جديدة')}</button>`) +
+    `<div class="grid g2">${gs.length ? gs.map(g => {
+      const ms = gamMonths(g), paid = gamPaidCount(g), py = gamPayoutYM(g), tot = g.amount * g.months;
+      return `<div class="card person" style="--c:${PCOLOR[g.person]}">
+        <div class="head" style="margin-bottom:6px"><h2 style="margin:0">${esc(g.name)} ${tagP(g.person)}</h2>${editBtn(g.id)}</div>
+        ${kv(T('Monthly installment','القسط الشهري'), egp(g.amount))}
+        ${kv(T('Total payout','قيمة الجمعية'), egp(tot))}
+        ${kv(T('Paid','اتدفع'), `${paid} ${T('of','من')} ${g.months} · ${egp(paid*g.amount)}`)}
+        ${kv(T(`Payout month (turn ${+g.turn})`, `ميعاد القبض (الدور ${+g.turn})`), ymLabel(py))}
+        <div class="bar"><span style="width:${g.months ? paid/g.months*100 : 0}%"></span></div>
+        <div class="chips">${ms.map(m => `<button class="chip ${g.paid?.[m]?'paid':''} ${m===py?'turn':''} ${m===curYM?'now':''}" data-pay="${esc(g.id)}|${m}">${mon3(+m.slice(5)-1)} ${m.slice(2,4)}${g.paid?.[m]?' ✓':''}${m===py?' 🎁':''}</button>`).join('')}</div>
+        <div class="actions"><button class="btn ${g.received?'ghost':'gold'}" data-recv="${esc(g.id)}">${g.received ? T('✓ Collected — undo','✓ اتقبضت — تراجع') : T('Mark as collected','علّم إنها اتقبضت')}</button>${g.note?`<span class="sub">${esc(g.note)}</span>`:''}</div>
+      </div>`; }).join('') : `<div class="card">${empty('🤝', T("No gam'eya recorded",'مفيش جمعيات متسجلة'))}</div>`}</div>`;
+  },
+  settings() {
+    const bud = settings().budgets || {}, cfg = getCfg(), st = settings();
+    let cloud;
+    if (!cfg) cloud = `<p class="sub">${T('Paste your <code>firebaseConfig</code> from the Firebase Console here (or put it at the top of index.html so every device picks it up automatically).','الصق هنا الـ <code>firebaseConfig</code> من Firebase Console (أو حطه في أول ملف index.html عشان يشتغل على كل الأجهزة تلقائي).')}</p>
+      <textarea id="cfgText" rows="6" dir="ltr" placeholder='const firebaseConfig = { apiKey: "...", projectId: "...", ... }'></textarea>
+      <div class="actions"><button class="btn" data-act="saveCfg">${T('Enable sync','تفعيل المزامنة')}</button></div>`;
+    else if (!fb) cloud = `<p class="sub">${esc(syncMsg()) || T('Connecting…','جاري الاتصال…')}</p>`;
+    else cloud = `${kv(T('Status','الحالة'), sync.state==='synced' ? T('Synced ✓','متزامن ✓') : esc(syncMsg()) || '…')}<p class="sub">${T('Anything one of you records shows up for the other instantly.','أي حاجة بتتسجل بتظهر عند التاني في نفس اللحظة.')}</p>`;
+    return head(T('Settings','الإعدادات'), T('Sync, budgets and backup','المزامنة، الميزانية والنسخ الاحتياطي')) + `
+    <div class="grid g2">
+      <div class="card"><h2>☁️ ${T('Sync (Firebase)','المزامنة (Firebase)')}</h2>${cloud}${cfg && !window.FIREBASE_CONFIG ? `<div class="actions"><button class="btn danger" data-act="clearCfg">${T('Unlink Firebase from this device','إلغاء ربط Firebase من الجهاز ده')}</button></div>` : ''}</div>
+      <div class="card"><h2>👤 ${T('Account','الحساب')}</h2>
+        ${kv(T('Signed in as','داخل باسم'), `${P(me)} ${cfg ? '' : `<span class="sub">${T('(lock on this device only)','(قفل على الجهاز ده بس)')}</span>`}`)}
+        <label style="margin-top:10px">${T('New password','باسورد جديد')}<input id="newPass" type="password" dir="ltr" autocomplete="new-password" placeholder="${T('at least 6 characters','6 حروف على الأقل')}"></label>
+        <div class="actions"><button class="btn" data-act="changePass">${T('Change password','تغيير الباسورد')}</button><button class="btn danger" data-act="logout">${T('Sign out','تسجيل خروج')}</button></div>
+        <h2 style="margin-top:20px">🌙 ${T('Appearance','الشكل')}</h2><button class="btn ghost" data-act="theme">${T('Toggle dark / light mode','تبديل الوضع الليلي / النهاري')}</button></div>
+      <div class="card"><h2>🏷️ ${T('Categories & monthly budgets','البنود والميزانية الشهرية')}</h2><p class="sub">${T('Rename any category, give it a monthly budget, or add a new one.','غيّر اسم أي بند، حط له ميزانية شهرية، أو ضيف بند جديد.')}</p>
+        ${Object.entries(CATS).filter(([k]) => k !== 'personal' && k !== 'inst').map(([k,[n,i]]) => `<div class="catrow"><span>${i}</span><input data-cname="${k}" value="${esc(n)}"><input data-bud="${k}" type="number" min="0" inputmode="decimal" value="${bud[k]||''}" placeholder="${T('budget','ميزانية')}"><button data-delcat="${k}" title="${T('Delete','حذف')}" ${BASE_CATS[k] ? 'style="visibility:hidden"' : ''}>✕</button></div>`).join('')}
+        <div class="catrow"><input id="newCatI" value="🏷️" style="text-align:center;padding:8px 2px"><input id="newCatN" placeholder="${T('New category name…','اسم بند جديد…')}"><span></span><button class="btn" data-act="addCat" style="padding:6px 0;justify-content:center">+</button></div>
+        <div class="actions"><button class="btn" data-act="saveBud">${T('Save','حفظ')}</button></div></div>
+      <div class="card"><h2>🙋 ${T('Monthly personal allowance','المصروف الشخصي الشهري')}</h2><p class="sub">${T('An amount each of you can spend freely. Tick "From personal allowance" on an expense and it is counted here instead of the category budgets.','مبلغ لكل واحد يصرفه براحته. علّم على المصروف "من المصروف الشخصي" وهيتحسب هنا بدل ميزانية البنود.')}</p>
+        <div class="two"><label>${P('mina')}<input id="alMina" type="number" min="0" inputmode="decimal" value="${st.allow?.mina||''}" placeholder="—"></label><label>${P('marina')}<input id="alMarina" type="number" min="0" inputmode="decimal" value="${st.allow?.marina||''}" placeholder="—"></label></div>
+        <div class="actions"><button class="btn" data-act="saveAllow">${T('Save','حفظ')}</button></div>
+        <h2 style="margin-top:20px">🔒 ${T('Auto-lock','القفل التلقائي')} <span class="sub">${T('(this device)','(على الجهاز ده)')}</span></h2>
+        <select id="lockSel">${[[0,'Off','متوقف'],[1,'After 1 minute idle','بعد دقيقة من عدم الاستخدام'],[5,'After 5 minutes','بعد 5 دقايق'],[15,'After 15 minutes','بعد 15 دقيقة']].map(([v,en,ar]) => opt(String(v), en, String(lockMin), ar)).join('')}</select>
+        <h2 style="margin-top:20px">🔔 ${T('Notifications','الإشعارات')} <span class="sub">${T('(this device)','(على الجهاز ده)')}</span></h2>
+        <p class="sub">${T('Get alerted when the other person adds or edits something, while the app is open or in the background. Needs sync on.','تنبيه لما التاني يسجل أو يعدّل حاجة، طول ما السيستم مفتوح أو في الخلفية. محتاجة المزامنة شغالة.')}</p>
+        <button class="btn ghost" data-act="notif">${notifOn() ? T('Turn notifications off','إيقاف الإشعارات') : T('Turn notifications on','تفعيل الإشعارات')}</button></div>
+      <div class="card"><h2>💾 ${T('Backup','نسخة احتياطية')}</h2><p class="sub">${T('Download all data as a file, or restore from an older file.','نزّل كل البيانات في ملف، أو رجّعها من ملف قديم.')}</p>
+        <div class="actions" style="justify-content:flex-start"><button class="btn ghost" data-act="exportJson">${T('Download backup (JSON)','تنزيل نسخة (JSON)')}</button><button class="btn ghost" data-act="exportCsv">${T('Export to Excel (CSV)','تصدير Excel (CSV)')}</button><button class="btn ghost" data-act="importJson">${T('Restore from file','استرجاع من ملف')}</button></div>
+        <input type="file" id="importFile" accept="application/json,.json" hidden></div>
+    </div>`;
+  }
+};
+
+const MORE = [['accts','👛','Accounts & wallets','الحسابات والمحافظ'],['shop','🛒','Shopping list','قايمة المشتريات'],['inst','💳','Installments','الأقساط'],['events','📅','Events & dates','مناسبات ومواعيد'],['summary','📄','Month summary','ملخص الشهر'],['tpls','⚡','Quick templates','القوالب السريعة'],['goals','🎯','Goals','الأهداف'],['debts','🧮','Debts & loans','ديون وسلف'],['rec','🔁','Recurring','مصاريف ثابتة'],['report','📊','Yearly report','التقرير السنوي'],['search','🔎','Search','بحث'],['log','🕓','Activity log','سجل التعديلات'],['settings','⚙️','Settings','الإعدادات']];
+VIEWS.more = () => head(T('More','المزيد')) + `<div class="more">${MORE.map(([t,i,en,ar]) => `<button class="card" data-tab="${t}"><i>${i}</i>${T(en,ar)}</button>`).join('')}</div>`;
+
+VIEWS.goals = () => {
+  const gs = items.filter(i => i.type === 'goal'), now = ymOf(todayStr());
+  return head(T('Savings goals','أهداف الادخار'), T('Every saving is deducted from what is left this month','كل تحويشة بتتخصم من باقي الشهر'), `<button class="btn" data-add="goal">+ ${T('New goal','هدف جديد')}</button>`) +
+  `<div class="grid g2">${gs.length ? gs.map(g => {
+    const sv = items.filter(x => x.type === 'save' && x.goalId === g.id).reduce((a,x) => a + +x.amount, 0), left = Math.max(0, g.amount - sv), pct = g.amount ? Math.min(100, sv/g.amount*100) : 0;
+    let need = '';
+    if (g.deadline && left > 0) { const dm = ymOf(g.deadline), n = Math.max(1, (+dm.slice(0,4) - +now.slice(0,4))*12 + (+dm.slice(5) - +now.slice(5)) + 1); need = kv(T('Needed per month','محتاجين كل شهر'), egp(left/n)); }
+    return `<div class="card person" style="--c:var(--gold)">
+      <div class="head" style="margin-bottom:6px"><h2 style="margin:0">🎯 ${esc(g.name)}</h2>${editBtn(g.id)}</div>
+      ${kv(T('Saved','اتحوّش'), egp(sv), 'pos')}${kv(T('Target','الهدف'), egp(g.amount))}${kv(T('Remaining','فاضل'), egp(left))}
+      ${g.deadline ? kv(T('Deadline','الميعاد'), dayY(g.deadline)) : ''}${need}
+      <div class="bar"><span style="width:${pct}%;${pct>=100?'background:var(--good)':''}"></span></div>
+      <div class="sub" style="margin-top:4px">${Math.round(pct)}%${pct>=100 ? T(' — congratulations, goal reached 🎉',' — مبروك، الهدف اتحقق 🎉') : ''}</div>
+      <div class="actions"><button class="btn gold" data-add="save" data-goal="${esc(g.id)}">+ ${T('Add saving','تحويشة')}</button>${g.note?`<span class="sub">${esc(g.note)}</span>`:''}</div></div>`;
+  }).join('') : `<div class="card">${empty('🎯', T('No goals yet — start with your first one','مفيش أهداف — ابدأ بأول هدف'))}</div>`}</div>`;
+};
+
+VIEWS.debts = () => {
+  const ds = items.filter(i => i.type === 'debt' && mine(i, who)).sort((a,b) => (a.done?1:0) - (b.done?1:0) || (a.due||'9').localeCompare(b.due||'9'));
+  const sum = dir => ds.filter(d => !d.done && d.dir === dir).reduce((a,d) => a + +d.amount, 0), t = todayStr();
+  return head(T('Debts & loans','ديون وسلف'), T('Money owed to you or by you — not counted in the monthly figures','فلوس ليكم عند حد أو عليكم لحد — مش بتدخل في حساب الشهر'), `<button class="btn" data-add="debt">+ ${T('New','جديد')}</button>`) +
+  `<div class="card" style="margin-bottom:14px">${kv(T('Owed to us','لينا عند الناس'), egp(sum('lent')), 'pos')}${kv(T('We owe','علينا للناس'), egp(sum('borrowed')), 'neg')}</div>
+  <div class="grid g2">${ds.length ? ds.map(d => `<div class="card person ${d.done?'dim':''}" style="--c:${d.dir==='lent'?'var(--good)':'var(--bad)'}">
+      <div class="head" style="margin-bottom:6px"><h2 style="margin:0">${d.dir==='lent' ? T(`${esc(d.name)} owes us`, `لينا عند ${esc(d.name)}`) : T(`We owe ${esc(d.name)}`, `علينا لـ ${esc(d.name)}`)} ${tagP(d.person)}</h2>${editBtn(d.id)}</div>
+      ${kv(T('Amount','المبلغ'), egp(d.amount))}${kv(T('Date','التاريخ'), dayY(d.date))}
+      ${d.due ? kv(T('Due date','ميعاد السداد'), dayY(d.due), !d.done && d.due < t ? 'neg' : '') : ''}
+      <div class="actions"><button class="btn ${d.done?'ghost':'gold'}" data-done="${esc(d.id)}">${d.done ? T('✓ Paid back — undo','✓ اتسدد — تراجع') : T('Mark as paid back','علّم إنه اتسدد')}</button>${d.note?`<span class="sub">${esc(d.note)}</span>`:''}</div></div>`).join('') : `<div class="card">${empty('🧮', T('No debts or loans recorded','مفيش ديون ولا سلف متسجلة'))}</div>`}</div>`;
+};
+
+VIEWS.rec = () => {
+  const rs = items.filter(i => i.type === 'rec' && mine(i, who));
+  const tot = rs.filter(r => r.active !== false && r.kind !== 'income').reduce((a,r) => a + share(r.person, r.amount, who), 0);
+  return head(T('Recurring expenses & income','مصاريف وقبض ثابت'), T('Recorded automatically at the start of every month','بتتسجل لوحدها أول كل شهر'), `<button class="btn" data-add="rec">+ ${T('Recurring item','بند ثابت')}</button>`) +
+  `<div class="card" style="margin-bottom:14px">${kv(T('Total fixed expenses per month','إجمالي المصاريف الثابتة في الشهر'), `<span style="font-size:20px">${egp(tot)}</span>`)}</div>
+  <div class="card">${rs.length ? rs.map(r => { const inc = r.kind === 'income'; return `<button class="tx ${r.active===false?'dim':''}" data-edit="${esc(r.id)}"><span class="ic">${inc ? '💰' : catOf(r.cat)[1]}</span>
+    <span class="t"><b>${esc(r.note || (inc ? kindName(r.incKind) : catOf(r.cat)[0]))} ${tagP(r.person)}</b><span>${T(`Day ${+r.day} of every month`, `يوم ${+r.day} من كل شهر`)}${r.active===false ? T(' · paused',' · متوقف') : ''}</span></span>
+    <span class="a ${inc?'pos':'neg'}">${inc?'+':'−'}${money(r.amount)}</span></button>`; }).join('') : empty('🔁', T('Add rent, internet, subscriptions… and they will be recorded every month','ضيف الإيجار، النت، الاشتراكات… وهتتسجل لوحدها كل شهر'))}</div>`;
+};
+
+VIEWS.report = () => {
+  const y = curYM.slice(0,4), ms = Array.from({length:12}, (_,i) => stats(`${y}-${pad(i+1)}`, who));
+  const sum = k => ms.reduce((a,s) => a + s[k], 0), max = Math.max(1, ...ms.map(s => Math.max(s.totalIn, s.totalOut)));
+  const cats = {}; ms.forEach(s => Object.entries(s.cats).forEach(([c,v]) => cats[c] = (cats[c]||0) + v));
+  const cr = Object.entries(cats).sort((a,b) => b[1]-a[1]), cmax = Math.max(1, ...cr.map(c => c[1])), outN = sum('outN'), act = ms.filter(s => s.totalIn || s.totalOut).length || 1;
+  return head(T(`${y} report`, `تقرير سنة ${y}`), `${who==='all' ? T('Mina & Marina','مينا ومارينا') : P(who)} · ${T('change the year with the month arrows','غيّر السنة من أسهم الشهر')}`) + `
+  <div class="grid">
+    <div class="card"><h2>${T('Income vs spending, month by month','الدخل والمصروف شهر بشهر')}</h2><span class="lg"><i class="bi"></i>${T('Income','دخل')}</span><span class="lg"><i class="bo"></i>${T('Spending','مصروف')}</span>
+      <div class="chart">${ms.map((s,i) => `<div class="col" title="${mon(i)}: +${money(s.totalIn)} · −${money(s.totalOut)}"><div class="bars"><span class="bi" style="height:${s.totalIn/max*100}%"></span><span class="bo" style="height:${s.totalOut/max*100}%"></span></div><small>${T(EN_M[i].slice(0,3), AR_M[i].slice(0,3))}</small></div>`).join('')}</div></div>
+    <div class="grid g2">
+      <div class="card"><h2>${T('Year summary','ملخص السنة')}</h2>
+        ${kv(T('Total income','إجمالي الدخل'), egp(sum('totalIn')), 'pos')}${kv(T('Total spending','إجمالي المصروف'), egp(sum('totalOut')))}${kv(T('Left','الباقي'), egp(sum('left')), sum('left')<0?'neg':'pos')}
+        ${kv(T('Saved for goals','اتحوّش للأهداف'), egp(sum('sav')))}${kv(T("Gam'eya installments",'أقساط جمعيات'), egp(sum('gamPay')))}${kv(T('Average monthly spending','متوسط مصروف الشهر'), egp(sum('totalOut')/act))}
+        ${kv(T('Outings','الخروجات'), T(`${outN} outings · avg ${money(outN ? sum('out')/outN : 0)}`, `${outN} خروجة · متوسط ${money(outN ? sum('out')/outN : 0)}`))}
+        ${kv(T('Biggest category','أكتر بند بيسحب'), cr[0] ? esc(catOf(cr[0][0])[0]) : '—')}</div>
+      <div class="card"><h2>${T('Categories over the year','البنود على مدار السنة')}</h2>${cr.length ? cr.map(([c,v]) => `<div class="cat"><div class="l"><span>${catOf(c)[1]} ${esc(catOf(c)[0])}</span><b>${money(v)}</b></div><div class="bar"><span style="width:${v/cmax*100}%"></span></div></div>`).join('') : empty('📊', T('No data for this year','مفيش بيانات للسنة دي'))}</div>
+    </div>
+    <div class="card" style="overflow-x:auto"><h2>${T('Month table','جدول الشهور')}</h2><table class="t"><tr><th>${T('Month','الشهر')}</th><th>${T('Income','الدخل')}</th><th>${T('Spending','المصروف')}</th><th>${T('Left','الباقي')}</th></tr>
+      ${ms.map((s,i) => s.totalIn || s.totalOut ? `<tr><td>${mon(i)}</td><td>${money(s.totalIn)}</td><td>${money(s.totalOut)}</td><td class="${s.left<0?'neg':'pos'}"><b>${money(s.left)}</b></td></tr>` : '').join('')}</table></div>
+  </div>`;
+};
+
+VIEWS.accts = () => {
+  const all = items.filter(i => i.type === 'acct'), as = all.filter(a => mine(a, who)), xs = items.filter(i => i.type === 'xfer').sort((a,b) => b.date.localeCompare(a.date)).slice(0,10);
+  const nm = id => { const a = all.find(x => x.id === id); return a ? (a.icon||'') + ' ' + a.name : '—'; };
+  return head(T('Accounts & wallets','الحسابات والمحافظ'), T('Balance = opening balance ± entries recorded on the account','الرصيد = الرصيد الافتتاحي ± الحركات المتسجلة على الحساب'), `<div style="display:flex;gap:8px">${all.length > 1 ? `<button class="btn ghost" data-add="xfer">⇄ ${T('Transfer','تحويل')}</button>` : ''}<button class="btn" data-add="acct">+ ${T('Account','حساب')}</button></div>`) +
+  `<div class="card" style="margin-bottom:14px">${kv(T('Total you have','إجمالي اللي معاكم'), `<span style="font-size:22px">${egp(as.reduce((t,a) => t + acctBal(a), 0))}</span>`)}<div class="sub">${T('Entries without an account do not affect balances','الحركات اللي من غير حساب مش بتأثر على الأرصدة')}</div></div>
+  <div class="grid g2">${as.length ? as.map(a => { const b = acctBal(a); return `<div class="card person" style="--c:${PCOLOR[a.person]}">
+      <div class="head" style="margin-bottom:6px"><h2 style="margin:0">${esc(a.icon||'👛')} ${esc(a.name)} ${tagP(a.person)}</h2>${editBtn(a.id)}</div>
+      <div style="font-size:28px;font-weight:800" class="${b<0?'neg':''}">${egp(b)}</div></div>`; }).join('') : `<div class="card">${empty('👛', T('Add your accounts: cash, bank, Vodafone Cash, card…','ضيف حساباتكم: كاش، بنك، فودافون كاش، فيزا…'))}</div>`}</div>
+  ${xs.length ? `<div class="card" style="margin-top:14px"><h2>${T('Recent transfers','آخر التحويلات')}</h2>${xs.map(x => `<button class="tx" data-edit="${esc(x.id)}"><span class="ic">⇄</span><span class="t"><b>${esc(nm(x.from))} → ${esc(nm(x.to))}</b><span>${dayY(x.date)}${x.note ? ' · ' + esc(x.note) : ''}</span></span><span class="a">${money(x.amount)}</span></button>`).join('')}</div>` : ''}`;
+};
+
+VIEWS.shop = () => {
+  const ls = items.filter(i => i.type === 'shop').sort((a,b) => (a.done?1:0) - (b.done?1:0) || (a.createdAt||0) - (b.createdAt||0)), dn = ls.filter(x => x.done).length;
+  return head(T('Shopping list','قايمة المشتريات'), T('Synced between you — tick what has been bought','بتتزامن بينكم — علّم على اللي اتجاب')) +
+  `<div class="card"><div style="display:flex;gap:8px;margin-bottom:8px"><input id="shopNew" placeholder="${T('Add an item… (milk, bread, detergent)','ضيف حاجة… (لبن، عيش، منظفات)')}" enterkeyhint="done"><button class="btn" data-act="shopAdd">+</button></div>
+    ${ls.length ? ls.map(x => `<div class="tx ${x.done?'dim':''}"><button class="ic" data-shop="${esc(x.id)}" aria-label="done">${x.done?'✅':'⬜'}</button><span class="t"><b style="${x.done?'text-decoration:line-through':''}">${esc(x.name)}</b><span>${P(x.by)}</span></span><button data-shopdel="${esc(x.id)}" aria-label="delete" style="padding:8px">✕</button></div>`).join('') : empty('🛒', T('The list is empty','القايمة فاضية'))}
+    ${dn ? `<div class="actions"><button class="btn gold" data-act="shopDone">${T(`Done — record as expense (${dn})`, `خلصنا — سجّلها مصروف (${dn})`)}</button><button class="btn ghost" data-act="shopClear">${T('Clear bought items','امسح اللي اتجاب')}</button></div>` : ''}</div>`;
+};
+
+VIEWS.inst = () => {
+  const gs = items.filter(i => i.type === 'inst' && mine(i, who));
+  return head(T('Installments','الأقساط'), T('Things bought on installments — tap a month when it is paid','مشتريات بالتقسيط — اضغط على الشهر لما القسط يتدفع'), `<button class="btn" data-add="inst">+ ${T('New installment','قسط جديد')}</button>`) +
+  `<div class="grid g2">${gs.length ? gs.map(g => { const ms = gamMonths(g), paid = gamPaidCount(g), tot = g.amount * g.months;
+    return `<div class="card person" style="--c:${PCOLOR[g.person]}">
+      <div class="head" style="margin-bottom:6px"><h2 style="margin:0">💳 ${esc(g.name)} ${tagP(g.person)}</h2>${editBtn(g.id)}</div>
+      ${kv(T('Monthly installment','القسط الشهري'), egp(g.amount))}${kv(T('Total','الإجمالي'), egp(tot))}
+      ${kv(T('Paid','اتدفع'), `${paid} ${T('of','من')} ${g.months} · ${egp(paid*g.amount)}`)}
+      ${kv(T('Remaining','فاضل'), paid>=g.months ? T('Done ✓','خلص ✓') : T(`${g.months-paid} months · ${money(tot - paid*g.amount)} EGP`, `${g.months-paid} شهر · ${money(tot - paid*g.amount)} ج.م`), paid>=g.months?'pos':'')}
+      <div class="bar"><span style="width:${g.months ? paid/g.months*100 : 0}%"></span></div>
+      <div class="chips">${ms.map(m => `<button class="chip ${g.paid?.[m]?'paid':''} ${m===curYM?'now':''}" data-pay="${esc(g.id)}|${m}">${mon3(+m.slice(5)-1)} ${m.slice(2,4)}${g.paid?.[m]?' ✓':''}</button>`).join('')}</div>
+      ${g.note?`<div class="sub" style="margin-top:8px">${esc(g.note)}</div>`:''}</div>`; }).join('') : `<div class="card">${empty('💳', T('No installments recorded','مفيش أقساط متسجلة'))}</div>`}</div>`;
+};
+
+VIEWS.events = () => {
+  const es = items.filter(i => i.type === 'event').map(e => ({ e, d: nextOcc(e), n: daysTo(nextOcc(e)) })).sort((a,b) => (a.n<0?1:0) - (b.n<0?1:0) || a.d.localeCompare(b.d));
+  return head(T('Events & dates','مناسبات ومواعيد'), T('Birthdays, licence renewal, insurance, school fees — with an alert two weeks ahead','أعياد ميلاد، تجديد رخصة، تأمين، مصاريف مدرسة — بتنبيه قبلها بأسبوعين'), `<button class="btn" data-add="event">+ ${T('Event','مناسبة')}</button>`) +
+  `<div class="card">${es.length ? es.map(({e,d,n}) => `<button class="tx ${n<0?'dim':''}" data-edit="${esc(e.id)}"><span class="ic">${e.yearly?'🎂':'📅'}</span>
+    <span class="t"><b>${esc(e.name)}</b><span>${dayY(d)}${e.yearly ? T(' · every year',' · كل سنة') : ''}${e.note ? ' · ' + esc(e.note) : ''}</span></span>
+    <span class="a" style="text-align:end">${n<0 ? T('passed','فات') : n ? T('in ' + nDays(n), 'بعد ' + nDays(n)) : T('today','النهارده')}${e.amount ? `<br><small class="sub">${money(e.amount)} ${cur()}</small>` : ''}</span></button>`).join('') : empty('📅', T('No events recorded','مفيش مناسبات متسجلة'))}</div>`;
+};
+
+VIEWS.tpls = () => {
+  const ts = items.filter(i => i.type === 'tpl');
+  return head(T('Quick templates','القوالب السريعة'), T('Shown on Home — tap a template to edit it','بتظهر في الرئيسية — اضغط على القالب عشان تعدّله'), `<button class="btn" data-add="tpl">+ ${T('Template','قالب')}</button>`) +
+  `<div class="card">${ts.length ? ts.map(t => `<button class="tx" data-edit="${esc(t.id)}"><span class="ic">${esc(t.icon||'⚡')}</span><span class="t"><b>${esc(t.name)} ${tagP(t.person)}</b><span>${esc(catOf(t.cat)[0])}</span></span><span class="a">${t.amount ? money(t.amount) : ''}</span></button>`).join('') : empty('⚡', T('No templates','مفيش قوالب'))}</div>`;
+};
+
+function summaryText() {
+  const s = stats(curYM, 'all'), a = stats(curYM, 'mina'), b = stats(curYM, 'marina'), bal = balance(), c = cur();
+  const top = Object.entries(s.cats).sort((x,y) => y[1]-x[1]).slice(0,5).map(([k,v]) => `   ${catOf(k)[1]} ${catOf(k)[0]}: ${money(v)}`);
+  const per = (p, x) => T(`👤 ${P(p)}: income ${money(x.totalIn)} · spent ${money(x.totalOut)} · left ${money(x.left)}`, `👤 ${P(p)}: دخل ${money(x.totalIn)} · صرف ${money(x.totalOut)} · باقي ${money(x.left)}`);
+  return [`📊 ${T('Summary of','ملخص')} ${ymLabel(curYM)} — ${T('Mina & Marina','مينا ومارينا')}`, '', `💰 ${T('Income','الدخل')}: ${money(s.totalIn)} ${c}`, `🧾 ${T('Expenses','المصاريف')}: ${money(s.exp)}`, `🎉 ${T('Outings','الخروجات')} (${s.outN}): ${money(s.out)}`, `🤝 ${T("Gam'eya",'الجمعيات')}: ${money(s.gamPay)}`,
+    s.instPay ? `💳 ${T('Installments','الأقساط')}: ${money(s.instPay)}` : null, `🎯 ${T('Saved','التحويش')}: ${money(s.sav)}`, `✅ ${T('Left','الباقي')}: ${money(s.left)} ${c}`, '',
+    top.length ? T('Top categories:','أكتر البنود:') : null, ...top, top.length ? '' : null, per('mina', a), per('marina', b), '',
+    `⚖️ ${T('Settle up','التسوية')}: ${Math.abs(bal) < 0.01 ? T('all square','خالصين') : (bal > 0 ? T('Marina owes Mina ','مارينا عليها لمينا ') : T('Mina owes Marina ','مينا عليه لمارينا ')) + money(Math.abs(bal)) + ' ' + c}`].filter(x => x !== null).join('\n');
+}
+VIEWS.summary = () => head(`${T('Summary of','ملخص')} ${ymLabel(curYM)}`, `<span class="noprint">${T('Change the month with the arrows above','غيّر الشهر من الأسهم فوق')}</span>`, `<div class="noprint" style="display:flex;gap:8px"><button class="btn" data-act="wa">${T('Share on WhatsApp','مشاركة واتساب')}</button><button class="btn ghost" data-act="print">${T('Print / PDF','طباعة / PDF')}</button></div>`) +
+  `<div class="card"><pre class="sum">${esc(summaryText())}</pre></div>`;
+
+function searchRes() {
+  const t = Q.text.trim().toLowerCase();
+  const rows = items.filter(i => ['income','expense','outing','save'].includes(i.type) && mine(i, who) && (!Q.type || i.type === Q.type)
+    && (!Q.cat || i.cat === Q.cat || (Q.cat === 'outing' && i.type === 'outing')) && (!Q.from || i.date >= Q.from) && (!Q.to || i.date <= Q.to)
+    && (!t || [i.note, i.title, i.type === 'income' ? kindName(i.kind) : '', i.type === 'expense' ? (CATDEF[i.cat]?.en + ' ' + CATDEF[i.cat]?.ar) : '', i.amount].join(' ').toLowerCase().includes(t)))
+    .sort((a,b) => b.date.localeCompare(a.date));
+  const tin = rows.filter(i => i.type === 'income').reduce((a,i) => a + share(i.person, i.amount, who), 0), tout = rows.filter(i => i.type !== 'income').reduce((a,i) => a + share(i.person, i.amount, who), 0);
+  return kv(`${rows.length} ${T('entries','حركة')}`, `<span class="pos">+${money(tin)}</span> · <span class="neg">−${money(tout)}</span>`) + (rows.length ? rows.slice(0,300).map(i => txRow(i, true)).join('') : empty('🔎', T('No results','مفيش نتايج')));
+}
+VIEWS.search = () => head(T('Search all entries','بحث في كل الحركات'), T('Across all months','في كل الشهور') + (who==='all' ? '' : ' · ' + P(who))) +
+  `<div class="card" style="margin-bottom:14px"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <label>${T('Keyword','كلمة')}<input data-q="text" value="${esc(Q.text)}" placeholder="${T('name, note, amount…','اسم، ملاحظة، مبلغ…')}"></label>
+    <label>${T('Type','النوع')}<select data-q="type">${[['','All','الكل'],['income','Income','قبض'],['expense','Expense','مصروف'],['outing','Outing','خروجة'],['save','Saving','تحويشة']].map(([v,en,ar]) => opt(v,en,Q.type,ar)).join('')}</select></label>
+    <label>${T('Category','البند')}<select data-q="cat">${opt('','All',Q.cat,'الكل')}${Object.entries(CATDEF).map(([k,d]) => opt(k, d.i+' '+d.en, Q.cat, d.i+' '+d.ar)).join('')}</select></label>
+    <label>${T('From','من تاريخ')}<input type="date" data-q="from" value="${Q.from}"></label>
+    <label>${T('To','لحد تاريخ')}<input type="date" data-q="to" value="${Q.to}"></label>
+  </div></div>
+  <div class="card" id="sres">${searchRes()}</div>`;
+
+VIEWS.log = () => {
+  const ls = items.filter(i => i.type === 'log').sort((a,b) => b.at - a.at).slice(0,200);
+  const IC = { add:'➕', edit:'✏️', del:'🗑️', auto:'🔁' }, NM = { add:['Added','إضافة'], edit:['Edited','تعديل'], del:['Deleted','حذف'], auto:['Auto-recorded','تسجيل تلقائي'] };
+  return head(T('Activity log','سجل التعديلات'), T('Last 200 changes: who added, edited or deleted what','آخر 200 حركة: مين ضاف أو عدّل أو مسح إيه')) +
+  `<div class="card">${ls.length ? ls.map(l => `<div class="tx"><span class="ic">${IC[l.action]||'•'}</span><span class="t"><b>${esc(describe(l.ref || l.what))}</b><span>${NM[l.action] ? T(...NM[l.action]) : ''}${PN[l.by] ? ' · ' + P(l.by) : ''} · ${new Date(l.at).toLocaleString(T('en-GB','ar-EG'), { dateStyle:'medium', timeStyle:'short' })}</span></span></div>`).join('') : empty('🕓', T('No changes yet','لسه مفيش تعديلات'))}</div>`;
+};
+
+function render(fromSnap) {
+  buildCats();
+  $('#monthLabel').textContent = ymLabel(curYM);
+  document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('on', !b.classList.contains('sync') && (b.dataset.tab === tab || (b.dataset.tab === 'more' && (MORE_ONLY.includes(tab) || (XTRA.includes(tab) && matchMedia('(max-width:860px)').matches))))));
+  document.querySelectorAll('.top [data-who]').forEach(b => b.classList.toggle('on', b.dataset.who === who));
+  if (!authed) { $('#view').innerHTML = ''; applyStatic(); return renderSync(); }
+  const ae = document.activeElement;
+  if (fromSnap && ae && $('#view').contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return renderSync();
+  $('#view').innerHTML = VIEWS[tab]();
+  applyStatic(); renderSync();
+}
+/* hold the eye → Arabic, release → English. Typed-but-unsaved inputs in the page are kept. */
+function setPeek(on) {
+  if (AR === on) return;
+  AR = on; document.body.classList.toggle('peek', on);
+  const q = '#view input,#view select,#view textarea', v = [...document.querySelectorAll(q)].map(e => e.type === 'file' ? null : e.value);
+  render(); renderGate();
+  const n = [...document.querySelectorAll(q)]; if (n.length === v.length) n.forEach((e,i) => { if (v[i] !== null && e.type !== 'file') e.value = v[i]; });
+}
+
+/* ===================== forms ===================== */
+const dlg = $('#dlg'), form = $('#form');
+let editing = null, formType = null, delArmed = false, formPreset = {};
+const opt = (v, en, cur_, ar) => `<option value="${esc(v)}" ${v===cur_?'selected':''}${ar ? ` data-ar="${esc(ar)}"` : ''}>${esc(en)}</option>`;
+const eyeBtn = '<button class="eye" type="button" aria-label="Hold to show Arabic" title="Hold to show Arabic">👁️</button>';
+function openForm(type, id, preset = {}) {
+  editing = id ? items.find(i => i.id === id) : null; formType = editing ? editing.type : type; delArmed = false;
+  formPreset = preset; const it = editing || preset, t = formType;
+  if (t === 'settle') { editing = it; form.innerHTML = `<div class="fhead"><h2 style="margin:0">${tt('Settlement','تسوية')}</h2>${eyeBtn}</div><p class="sub">${tt(`${PN[it.from][0]} paid ${PN[it.to][0]} ${money(it.amount)} EGP on ${dayLabel(it.date)}`, `${PN[it.from][1]} دفع لـ${PN[it.to][1]} ${money(it.amount)} ج.م`)}</p><div class="actions"><button class="btn ghost" type="button" data-act="close">${tt('Close','إغلاق')}</button><button class="btn danger" type="button" data-act="del">${tt('Delete','حذف')}</button></div>`; formType = null; return dlg.showModal(); }
+  const defP = it.person || (who !== 'all' ? who : me) || 'mina';
+  const defDate = it.date || (curYM === ymOf(todayStr()) ? todayStr() : curYM + '-01');
+  const lab = (en, ar, inner) => `<label>${tt(en, ar)}${inner}</label>`;
+  const sel = (name, en, ar, opts, c) => lab(en, ar, `<select name="${name}">${opts.map(([v,e,a]) => opt(v, e, c, a)).join('')}</select>`);
+  const P2 = [['mina','Mina','مينا'],['marina','Marina','مارينا']], P3 = [...P2, ['both','Shared (50/50)','مشترك (بالنص)']];
+  const person = (both, en = 'Who?', ar = 'مين؟') => sel('person', en, ar, both ? P3 : P2, defP);
+  const forWho = () => person(true, 'For whom?', 'على مين؟');
+  const payer = sel('payer', 'Who paid?', 'مين دفع؟', P2, it.payer || me || 'mina');
+  const amount = (en = 'Amount', ar = 'المبلغ') => lab(en, ar, `<input name="amount" type="number" min="0" step="any" inputmode="decimal" required value="${it.amount ?? ''}" placeholder="0">`);
+  const date = (en = 'Date', ar = 'التاريخ', name = 'date', val = defDate, req = true) => lab(en, ar, `<input name="${name}" type="date" ${req?'required':''} value="${val||''}">`);
+  const text = (name, en, ar, phEn, phAr) => lab(en, ar, `<input name="${name}" required value="${esc(it[name]||'')}" placeholder="${esc(phEn)}" data-ar-ph="${esc(phAr)}">`);
+  const num = (name, en, ar, attrs, val) => lab(en, ar, `<input name="${name}" type="number" ${attrs} value="${val}">`);
+  const chk = (name, on, en, ar) => `<label class="chk"><input type="checkbox" name="${name}" ${on?'checked':''}> ${tt(en, ar)}</label>`;
+  const note = lab('Note (optional)', 'ملاحظة (اختياري)', `<input name="note" value="${esc(it.note||'')}">`);
+  const catOpts = Object.entries(CATDEF).filter(([k]) => !NOCAT.includes(k)).map(([k,d]) => [k, d.i+' '+d.en, d.i+' '+d.ar]);
+  const catSel = (en = 'Category', ar = 'البند') => sel('cat', en, ar, catOpts, it.cat || 'food');
+  const kindSel = (name = 'kind', en = 'Type', ar = 'النوع') => sel(name, en, ar, Object.entries(KINDS).map(([k,[e,a]]) => [k, e, a]), KIND_OLD[it[name]] || it[name] || 'salary');
+  const accts = items.filter(a => a.type === 'acct'), lastA = readLS('mm_lastacct', '');
+  const acctSel = (en = 'From which account?', ar = 'من أنهي حساب؟', name = 'acct') => accts.length ? sel(name, en, ar, [['','— no account —','— من غير حساب —'], ...accts.map(a => [a.id, (a.icon||'👛') + ' ' + a.name])], editing ? (it[name]||'') : (it[name] || (name === 'acct' ? lastA : ''))) : '';
+  const pers = chk('personal', it.personal, 'From personal allowance', 'من المصروف الشخصي');
+  const instBody = (en, ar, phEn, phAr) => `${text('name', en, ar, phEn, phAr)}<div class="two">${t === 'gam' ? person(true, 'In whose name?', 'باسم مين؟') : forWho()}${amount('Monthly installment','القسط الشهري')}</div>
+      <div class="two">${num('months','Number of months','عدد الشهور','min="1" max="60" required', it.months||10)}${lab('First month','أول شهر',`<input name="start" type="month" required value="${it.start||curYM}">`)}</div>`;
+  const autoChk = chk('auto', it.auto, 'Mark the installment as paid automatically each month', 'علّم القسط مدفوع تلقائي كل شهر');
+  const dayIn = num('day','Payment day of month','يوم الدفع في الشهر','min="1" max="31"', it.day||'');
+  const receipt = lab('Receipt photo (optional)','صورة الفاتورة (اختياري)','<input type="file" id="rcFile" accept="image/*">') + (it.receipt ? `<button type="button" class="btn ghost" data-act="viewRc">📎 ${tt('View attached receipt','عرض الفاتورة المرفقة')}</button>` : '');
+  const B = {
+    income: () => `<div class="two">${person(false)}${kindSel()}</div><div class="two">${amount()}${date()}</div>${acctSel('Into which account?','دخل على أنهي حساب؟')}${note}`,
+    expense: () => `<div class="two">${forWho()}${payer}</div><div class="two">${catSel()}${amount()}</div>${date()}${acctSel()}${note}${pers}${receipt}`,
+    outing: () => `${text('title','Outing / place','الخروجة / المكان','e.g. dinner out','مثلاً: عشا في المطعم')}<div class="two">${forWho()}${payer}</div><div class="two">${amount('How much?','اتصرف كام؟')}${date()}</div>${acctSel()}${note}${pers}${receipt}`,
+    gam: () => `${instBody("Gam'eya name",'اسم الجمعية','e.g. work circle','مثلاً: جمعية الشغل')}<div class="two">${num('turn','Your payout turn (number)','دورك في القبض (رقم)','min="1" required', it.turn||1)}${dayIn}</div>${acctSel('Paid from / collected into which account?','بتتدفع وتتقبض على أنهي حساب؟')}${autoChk}${note}`,
+    inst: () => `${instBody('Installment for what?','القسط على إيه؟','e.g. phone, fridge','مثلاً: موبايل، تلاجة')}${dayIn}${acctSel('Paid from which account?','بيتدفع من أنهي حساب؟')}${autoChk}${note}`,
+    goal: () => `${text('name','Goal name','اسم الهدف','e.g. summer trip','مثلاً: سفرية الصيف')}<div class="two">${amount('Target amount','المبلغ المطلوب')}${date('Deadline (optional)','ميعاد الهدف (اختياري)','deadline',it.deadline,false)}</div>${note}`,
+    save: () => `${sel('goalId','Goal','الهدف',items.filter(g => g.type === 'goal').map(g => [g.id, g.name]), it.goalId)}<div class="two">${person(false,'From whom?','من مين؟')}${amount()}</div>${date()}${acctSel()}${note}`,
+    debt: () => `${sel('dir','Type','النوع',[['lent','We lent someone (owed to us)','سلّفنا حد (لينا فلوس)'],['borrowed','We borrowed (we owe)','استلفنا من حد (علينا فلوس)']], it.dir || 'lent')}${text('name','Who is the other party?','مين الطرف التاني؟','Name','الاسم')}<div class="two">${person(true)}${amount()}</div><div class="two">${date()}${date('Due date (optional)','ميعاد السداد (اختياري)','due',it.due,false)}</div>${note}`,
+    rec: () => `${sel('kind','Type','النوع',[['expense','Recurring expense','مصروف ثابت'],['income','Recurring income','قبض ثابت']], it.kind || 'expense')}${text('note','Name','الاسم','e.g. apartment rent','مثلاً: إيجار الشقة')}<div class="two">${forWho()}${payer}</div>
+      <div class="two">${catSel('Category (if expense)','البند (لو مصروف)')}${kindSel('incKind','Income type (if income)','نوع القبض (لو قبض)')}</div>
+      <div class="two">${amount()}${num('day','Day of month','يوم كام في الشهر','min="1" max="31" required', it.day||1)}</div>${acctSel('Which account?','على أنهي حساب؟')}
+      ${chk('active', it.active !== false, 'Active (recorded every month)', 'شغّال (بيتسجل كل شهر)')}`,
+    tpl: () => `${text('name','Template name','اسم القالب','e.g. fuel','مثلاً: بنزين')}<div class="two">${lab('Icon','الأيقونة',`<input name="icon" value="${esc(it.icon||'⚡')}">`)}${catSel()}</div>
+      <div class="two">${forWho()}${num('amount','Fixed amount (optional)','مبلغ ثابت (اختياري)','min="0" step="any" inputmode="decimal"', it.amount||'')}</div>`,
+    acct: () => `${text('name','Account name','اسم الحساب','e.g. cash, bank, Vodafone Cash','مثلاً: كاش، البنك، فودافون كاش')}<div class="two">${lab('Icon','الأيقونة',`<input name="icon" value="${esc(it.icon||'💵')}">`)}${person(true,'Whose is it?','بتاع مين؟')}</div>
+      ${num('amount','Opening balance (what is in it now)','الرصيد الافتتاحي (اللي فيه دلوقتي)','step="any" inputmode="decimal" required', it.amount ?? 0)}`,
+    xfer: () => `<div class="two">${acctSel('From account','من حساب','from')}${acctSel('To account','إلى حساب','to')}</div><div class="two">${amount()}${date()}</div>${note}`,
+    event: () => `${text('name','Event','المناسبة',"e.g. Marina's birthday, licence renewal",'مثلاً: عيد ميلاد مارينا، تجديد الرخصة')}<div class="two">${date('Date','التاريخ','date',it.date || todayStr())}${num('amount','Expected budget (optional)','ميزانية متوقعة (اختياري)','min="0" step="any" inputmode="decimal"', it.amount||'')}</div>
+      ${chk('yearly', it.yearly, 'Repeats every year', 'بتتكرر كل سنة')}${note}`
+  };
+  form.innerHTML = `<div class="fhead"><h2 style="margin:0">${editing ? tt('Edit','تعديل') : tt('Add','إضافة')} · ${tt(...TYPES[t])}</h2>${eyeBtn}</div>${B[t]()}
+    <div class="actions"><div style="display:flex;gap:8px"><button class="btn" type="submit">${tt('Save','حفظ')}</button><button class="btn ghost" type="button" data-act="close">${tt('Cancel','إلغاء')}</button></div>${editing ? `<button class="btn danger" type="button" data-act="del">${tt('Delete','حذف')}</button>` : ''}</div>`;
+  dlg.showModal();
+}
+function quickMenu() {
+  formType = null;
+  form.innerHTML = `<div class="fhead"><h2 style="margin:0">${tt('What do you want to add?','تضيف إيه؟')}</h2>${eyeBtn}</div><div class="grid" style="grid-template-columns:1fr 1fr">
+    ${[['income','💰'],['expense','🧾'],['outing','🎉'],['gam','🤝'],['save','🎯'],['debt','🧮']].map(([t,i]) => `<button type="button" class="card" data-add="${t}" style="text-align:center;font-weight:700"><div style="font-size:30px">${i}</div>${tt(...TYPES[t])}</button>`).join('')}
+  </div><div class="actions"><button class="btn ghost" type="button" data-act="close">${tt('Cancel','إلغاء')}</button></div>`;
+  dlg.showModal();
+}
+form.addEventListener('submit', async e => {
+  e.preventDefault(); if (!formType) return;
+  const d = {}; for (const [k,v] of new FormData(form)) if (typeof v === 'string') d[k] = v;
+  const it = editing ? { ...editing } : { id: uid(), type: formType, createdAt: Date.now() };
+  Object.assign(it, d); it.amount = formType === 'acct' ? (+d.amount || 0) : (Math.abs(+d.amount) || 0); it.note = (d.note||'').trim();
+  if (formType === 'expense' || formType === 'outing') it.personal = !!d.personal && it.person !== 'both';
+  if (formType === 'event') it.yearly = !!d.yearly;
+  if (formType === 'xfer' && (!it.from || !it.to || it.from === it.to)) return toast(T('Choose two different accounts','اختار حسابين مختلفين'));
+  if (d.acct) writeLS('mm_lastacct', d.acct);
+  if (formType === 'gam' || formType === 'inst') {
+    it.months = Math.max(1, Math.min(60, parseInt(d.months)||1)); it.turn = Math.max(1, Math.min(it.months, parseInt(d.turn)||1));
+    it.day = parseInt(d.day) || 0; it.paid = it.paid || {}; it.received = !!it.received; it.auto = !!d.auto;
+    if (!it.auto) delete it.autoLast;
+  }
+  if (formType === 'rec') { it.active = !!d.active; it.day = Math.max(1, Math.min(31, parseInt(d.day)||1)); if (!editing) it.start = ymOf(todayStr()); }
+  if (formType === 'save' && !it.goalId) return toast(T('Create a goal first on the Goals page','اعمل هدف الأول من صفحة الأهداف'));
+  const f = $('#rcFile')?.files?.[0];
+  if (f) { try { saveReceipt(it.id, await shrink(f)); it.receipt = true; } catch { toast(T('Photo too large or unreadable — saved without it','الصورة كبيرة أو مش مقروءة — اتحفظ من غيرها')); } }
+  saveItem(it, true); dlg.close();
+  if (formPreset._shop) items.filter(x => x.type === 'shop' && x.done).forEach(x => drop(x.id));
+  runRecurring(); render(); saved();
+});
+
+/* ===================== events ===================== */
+const download = (name, text, mime) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type:mime})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+const ACT = {
+  prev() { curYM = addM(curYM,-1); render(); }, next() { curYM = addM(curYM,1); render(); },
+  quick: quickMenu, close() { dlg.close(); },
+  del(b) { if (!delArmed) { delArmed = true; b.textContent = T('Sure? Tap again to delete','متأكد؟ اضغط تاني للحذف'); return; } const id = editing.id; dlg.close(); removeItem(id); toast(T('Deleted','اتحذف')); },
+  theme() { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; writeLS(LS_THEME, t); },
+  saveCfg() { const c = parseCfg($('#cfgText').value); if (!c) return toast(T('Incomplete config — it must contain apiKey and projectId','الكود مش كامل — لازم يكون فيه apiKey و projectId')); writeLS(LS_CFG, c); location.reload(); },
+  clearCfg() { localStorage.removeItem(LS_CFG); location.reload(); },
+  gToggle() { gateNew = !gateNew; gateMsg(''); renderGate(); },
+  logout() { try { sessionStorage.removeItem(SESS); } catch {} if (fb && user) fb.authM.signOut(fb.auth); else lock(); },
+  async changePass() {
+    const p = $('#newPass').value; if (p.length < 6) return toast(T('Password must be at least 6 characters','الباسورد لازم 6 حروف على الأقل'));
+    try {
+      if (fb && user) await fb.authM.updatePassword(fb.auth.currentUser, p);
+      { const st = readLS(LS_PW, {}); st[me] = await hash(me + ':' + p); writeLS(LS_PW, st); }
+      $('#newPass').value = ''; toast(T('Password changed ✓','الباسورد اتغيّر ✓'));
+    } catch (e) { toast(authErr(e)); }
+  },
+  saveBud(_b, quiet) {
+    const o = settings(), s = { ...o, budgets:{}, catNames:{}, cats:(o.cats||[]).map(c => ({...c})) };
+    document.querySelectorAll('[data-bud]').forEach(i => { const v = +i.value; if (v > 0) s.budgets[i.dataset.bud] = v; });
+    document.querySelectorAll('[data-cname]').forEach(i => { const k = i.dataset.cname, v = i.value.trim(); if (!v) return; if (BASE_CATS[k]) { if (v !== BASE_CATS[k][0] && v !== BASE_CATS[k][1]) s.catNames[k] = v; } else { const c = s.cats.find(c => c.k === k); if (c) c.n = v; } });
+    put(s); document.activeElement?.blur(); render(); if (!quiet) saved();
+  },
+  addCat() {
+    const n = $('#newCatN').value.trim(), i = $('#newCatI').value.trim() || '🏷️'; if (!n) return toast(T('Type the category name','اكتب اسم البند'));
+    ACT.saveBud(null, true); const s = settings(); put({ ...s, cats:[...(s.cats||[]), { k:'c_' + uid(), n, i }] }); render(); toast(T('Category added ✓','البند اتضاف ✓'));
+  },
+  shopAdd() { const n = $('#shopNew').value.trim(); if (!n) return; put({ id:uid(), type:'shop', name:n, done:false, createdAt:Date.now() }); render(); $('#shopNew')?.focus(); },
+  shopDone() { const ns = items.filter(x => x.type === 'shop' && x.done).map(x => x.name); openForm('expense', null, { cat:'food', note:T('Shopping: ','مشتريات: ') + ns.join(', '), _shop:true }); },
+  shopClear() { items.filter(x => x.type === 'shop' && x.done).forEach(x => drop(x.id)); render(); },
+  wa() { window.open('https://wa.me/?text=' + encodeURIComponent(summaryText()), '_blank'); },
+  print() { window.print(); },
+  saveAllow() { const o = settings(), allow = {}; const a = +$('#alMina').value, b = +$('#alMarina').value; if (a > 0) allow.mina = a; if (b > 0) allow.marina = b; put({ ...o, allow }); document.activeElement?.blur(); render(); saved(); },
+  async notif() {
+    if (notifOn()) { writeLS('mm_notif', false); render(); return toast(T('Notifications turned off','الإشعارات اتوقفت')); }
+    if (!('Notification' in window)) return toast(T('This browser does not support notifications','المتصفح ده مش بيدعم الإشعارات'));
+    const p = await Notification.requestPermission(); if (p !== 'granted') return toast(T('Allow notifications in the browser settings first','لازم تسمح بالإشعارات من إعدادات المتصفح'));
+    writeLS('mm_notif', true); render(); toast(T('Notifications on ✓','الإشعارات اتفعّلت ✓'));
+  },
+  settle() {
+    const b = balance(); if (Math.abs(b) < 0.01) return;
+    saveItem({ id:uid(), type:'settle', from:b > 0 ? 'marina' : 'mina', to:b > 0 ? 'mina' : 'marina', amount:Math.abs(b), date:todayStr(), createdAt:Date.now() }); toast(T('Settlement recorded ✓','اتسجلت التسوية ✓'));
+  },
+  async viewRc(b) {
+    b.textContent = T('Loading…','جاري التحميل…');
+    try { const d = await getReceipt(editing.id); if (!d) return void (b.textContent = T('Photo not found on this device','الصورة مش موجودة على الجهاز ده')); b.outerHTML = `<img src="${d}" alt="receipt" style="width:100%;border-radius:12px">`; }
+    catch { b.textContent = T('Could not load the photo','تعذر تحميل الصورة'); }
+  },
+  exportJson() { download(`mm-wallet-${todayStr()}.json`, JSON.stringify(items.map(clean), null, 2), 'application/json'); },
+  exportCsv() {
+    const q = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
+    const rows = items.filter(i => ['income','expense','outing'].includes(i.type)).sort((a,b) => a.date.localeCompare(b.date))
+      .map(i => [i.date, TN(i.type), P(i.person), i.type==='income' ? kindName(i.kind) : i.type==='outing' ? i.title : catOf(i.cat)[0], i.type==='income' ? i.amount : -i.amount, i.note].map(q).join(','));
+    download(`mm-wallet-${todayStr()}.csv`, '﻿' + [T('Date','التاريخ'),T('Type','النوع'),T('Who','مين'),T('Category','البند'),T('Amount','المبلغ'),T('Note','ملاحظة')].map(q).join(',') + '\n' + rows.join('\n'), 'text/csv;charset=utf-8');
+  },
+  importJson() { $('#importFile').click(); }
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.classList.contains('eye')) return; const d = b.dataset;
+  if (d.tab) { tab = d.tab; render(); window.scrollTo(0,0); }
+  else if (d.who) { who = d.who; render(); }
+  else if (d.gu) { gateUser = d.gu; gateMsg(''); renderGate(); $('#gPass').focus(); }
+  else if (d.add) { if (dlg.open) dlg.close(); openForm(d.add, null, d.goal ? { goalId: d.goal } : {}); }
+  else if (d.edit) openForm(null, d.edit);
+  else if (d.pay) { const [id,m] = d.pay.split('|'); const g = items.find(i => i.id === id); if (!g) return; const n = { ...g, paid: { ...(g.paid||{}) } }; if (n.paid[m]) delete n.paid[m]; else n.paid[m] = true; saveItem(n); }
+  else if (d.recv) { const g = items.find(i => i.id === d.recv); if (g) saveItem({ ...g, received: !g.received }); }
+  else if (d.tpl) { const t = items.find(i => i.id === d.tpl); if (t) openForm('expense', null, { cat:t.cat, person:t.person, note:t.name, amount:t.amount || undefined }); }
+  else if (d.shop) { const x = items.find(i => i.id === d.shop); if (x) { put({ ...x, done: !x.done }); render(); } }
+  else if (d.shopdel) { drop(d.shopdel); render(); }
+  else if (d.done) { const x = items.find(i => i.id === d.done); if (x) saveItem({ ...x, done: !x.done }); }
+  else if (d.delcat) { ACT.saveBud(null, true); const st = settings(); put({ ...st, cats:(st.cats||[]).filter(c => c.k !== d.delcat) }); render(); toast(T('Category deleted','البند اتحذف')); }
+  else if (d.act && ACT[d.act]) ACT[d.act](b);
+});
+/* the eye: press and hold = Arabic, release = English */
+document.addEventListener('pointerdown', e => { const b = e.target.closest?.('.eye'); if (!b) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} setPeek(true); });
+['pointerup','pointercancel'].forEach(ev => document.addEventListener(ev, () => setPeek(false)));
+window.addEventListener('blur', () => setPeek(false));
+document.addEventListener('contextmenu', e => { if (e.target.closest?.('.eye')) e.preventDefault(); });
+document.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && e.target.classList?.contains('eye')) { e.preventDefault(); setPeek(true); } });
+document.addEventListener('keyup', e => { if (e.target.classList?.contains('eye')) setPeek(false); });
+
+document.addEventListener('change', async e => {
+  if (e.target.id === 'lockSel') { lockMin = +e.target.value; writeLS('mm_lock', lockMin); return toast(lockMin ? T('Auto-lock on ✓','القفل التلقائي اتفعّل ✓') : T('Auto-lock off','القفل التلقائي اتوقف')); }
+  if (e.target.id !== 'importFile' || !e.target.files[0]) return;
+  try {
+    const arr = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(arr)) throw 0;
+    let n = 0; for (const it of arr) if (it && it.id && it.type) { put({ ...it }); n++; }
+    render(); toast(T(`Restored ${n} items ✓`, `اترجع ${n} عنصر ✓`));
+  } catch { toast(T('Invalid file','الملف مش مظبوط')); }
+  e.target.value = '';
+});
+document.addEventListener('input', e => { const k = e.target.dataset?.q; if (k) { Q[k] = e.target.value; $('#sres').innerHTML = searchRes(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'shopNew') { e.preventDefault(); ACT.shopAdd(); } });
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.addEventListener('online', renderSync);
+
+/* ===================== boot ===================== */
+document.title = window.APP_NAME;
+document.documentElement.dataset.theme = readLS(LS_THEME, 'light');
+applyStatic(); renderGate();
+if (getCfg()) $('#gate').classList.add('wait');
+else { let s0 = null; try { s0 = sessionStorage.getItem(SESS); } catch {} if (s0 && readLS(LS_PW, {})[s0]) enter(s0); }
+render();
+initCloud();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // نفس الإيميلات الداخلية اللي في USER_EMAILS في أول index.html
+    function allowed() {
+      return request.auth != null
+        && request.auth.token.email in [
+          'mina@mina-marina.app',
+          'marina@mina-marina.app'
+        ];
+    }
+
+    match /spaces/mina-marina/{document=**} {
+      allow read, write: if allowed();
+    }
+
+    // أي حاجة تانية مقفولة
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
