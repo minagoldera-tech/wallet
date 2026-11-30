@@ -366,6 +366,12 @@ const addD = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDat
 const gamMonths = g => g.freq === 'weekly' ? Array.from({length:+g.months||0}, (_,i) => addD(g.startDate || g.start + '-01', i*7)) : Array.from({length:+g.months||0}, (_,i) => addM(g.start, i));
 const gamPayoutKey = g => { const ks = gamMonths(g); return ks[Math.min(ks.length, Math.max(1, +g.turn||1)) - 1] || g.start; };
 const gamPayoutYM = g => ymOf(gamPayoutKey(g));
+/* several names (shares) in one gam'eya: one payout turn per name, installment is paid once per name */
+const turnsOf = g => Array.isArray(g.turns) && g.turns.length ? g.turns : [Math.max(1, +g.turn || 1)];
+const sharesOf = g => g.type === 'gam' ? turnsOf(g).length : 1;
+const turnKey = (g, tn) => { const ks = gamMonths(g); return ks[Math.min(ks.length, Math.max(1, tn)) - 1] || g.start; };
+const isRecv = (g, tn) => g.recv ? !!g.recv[tn] : !!g.received;
+const toSat = d => addD(d, (6 - new Date(d + 'T00:00:00').getDay() + 7) % 7);   // same day if already Saturday
 const paidIn = (g, ym) => gamMonths(g).filter(k => ymOf(k) === ym && g.paid?.[k]).length;
 const dueIn = (g, ym) => gamMonths(g).filter(k => ymOf(k) === ym && !g.paid?.[k]).length;
 const gamPaidCount = g => gamMonths(g).filter(m => g.paid?.[m]).length;
@@ -380,8 +386,8 @@ function stats(ym, w) {
     else if (it.type === 'outing' && ymOf(it.date) === ym) { const v = share(it.person, it.amount, w); out += v; if (v) outN++; if (it.personal) { pers += v; bucket('personal', v); } else bucket('outing', v); }
     else if (it.type === 'save' && ymOf(it.date) === ym) sav += share(it.person, it.amount, w);
     else if (it.type === 'gam') {
-      { const n = paidIn(it, ym); if (n) gamPay += share(it.person, it.amount * n, w); }
-      if (it.received && gamPayoutYM(it) === ym) gamGet += share(it.person, it.amount * it.months, w);
+      { const n = paidIn(it, ym); if (n) gamPay += share(it.person, it.amount * n * sharesOf(it), w); }
+      for (const tn of turnsOf(it)) if (isRecv(it, tn) && ymOf(turnKey(it, tn)) === ym) gamGet += share(it.person, it.amount * it.months, w);
     }
     else if (it.type === 'inst' && it.paid?.[ym]) { const v = share(it.person, it.amount, w); instPay += v; bucket('inst', v); }
   }
@@ -394,7 +400,7 @@ function acctBal(a) {
     if (it.acct === a.id) {
       if (it.type === 'income') b += +it.amount;
       else if (['expense','outing','save'].includes(it.type)) b -= +it.amount;
-      else if (it.type === 'gam') b += -gamPaidCount(it) * it.amount + (it.received ? it.amount * it.months : 0);
+      else if (it.type === 'gam') b += -gamPaidCount(it) * it.amount * sharesOf(it) + turnsOf(it).filter(tn => isRecv(it, tn)).length * it.amount * it.months;
       else if (it.type === 'inst') b -= gamPaidCount(it) * it.amount;
     } else if (it.type === 'xfer') { if (it.from === a.id) b -= +it.amount; if (it.to === a.id) b += +it.amount; }
   }
@@ -685,9 +691,9 @@ const VIEWS = {
     const s = stats(curYM, who), prev = stats(addM(curYM,-1), who), bud = settings().budgets || {}, alerts = [];
     const dayNote = g => g.day && g.freq !== 'weekly' ? T(` — due on day ${+g.day}`, ` — ميعاده يوم ${+g.day}`) : '';
     for (const g of items.filter(i => i.type === 'gam' && mine(i, who))) {
-      if (dueIn(g, curYM)) alerts.push(['var(--warn)','⏰', T(`Gam'eya <b>${esc(g.name)}</b> installment (${money(g.amount * dueIn(g, curYM))} EGP) not paid yet`, `قسط جمعية <b>${esc(g.name)}</b> (${money(g.amount * dueIn(g, curYM))} ج.م) لسه متدفعش`) + dayNote(g)]);
-      const py = gamPayoutYM(g);
-      if (!g.received && py >= curYM) alerts.push(['var(--good)','🎁', T(`${py===curYM?'This month':'In '+ymLabel(py)} it is ${P(g.person)}'s turn to collect gam'eya <b>${esc(g.name)}</b>: ${money(g.amount*g.months)} EGP`, `${py===curYM?'الشهر ده':'في '+ymLabel(py)} دور ${P(g.person)} يقبض جمعية <b>${esc(g.name)}</b>: ${money(g.amount*g.months)} ج.م`)]);
+      if (dueIn(g, curYM)) alerts.push(['var(--warn)','⏰', T(`Gam'eya <b>${esc(g.name)}</b> installment (${money(g.amount * sharesOf(g) * dueIn(g, curYM))} EGP) not paid yet`, `قسط جمعية <b>${esc(g.name)}</b> (${money(g.amount * sharesOf(g) * dueIn(g, curYM))} ج.م) لسه متدفعش`) + dayNote(g)]);
+      for (const tn of turnsOf(g)) { const py = ymOf(turnKey(g, tn));
+      if (!isRecv(g, tn) && py >= curYM) alerts.push(['var(--good)','🎁', T(`${py===curYM?'This month':'In '+ymLabel(py)} it is ${P(g.person)}'s turn to collect gam'eya <b>${esc(g.name)}</b>: ${money(g.amount*g.months)} EGP`, `${py===curYM?'الشهر ده':'في '+ymLabel(py)} دور ${P(g.person)} يقبض جمعية <b>${esc(g.name)}</b>: ${money(g.amount*g.months)} ج.م`)]); }
     }
     if (who === 'all') for (const [c,lim] of Object.entries(bud)) if (lim > 0 && (s.cats[c]||0) > lim) alerts.push(['var(--bad)','⚠️', T(`Over budget on <b>${esc(catOf(c)[0])}</b>: ${money(s.cats[c])} of ${money(lim)} EGP`, `عدّيتوا ميزانية <b>${esc(catOf(c)[0])}</b>: ${money(s.cats[c])} من ${money(lim)} ج.م`)]);
     for (const g of items.filter(i => i.type === 'inst' && mine(i, who))) if (dueIn(g, curYM)) alerts.push(['var(--warn)','💳', T(`Installment <b>${esc(g.name)}</b> (${money(g.amount)} EGP) not paid yet`, `قسط <b>${esc(g.name)}</b> (${money(g.amount)} ج.م) لسه متدفعش`) + dayNote(g)]);
@@ -707,7 +713,7 @@ const VIEWS = {
       const dim = new Date(+curYM.slice(0,4), +curYM.slice(5), 0).getDate(); let v = 0, due = 0;
       for (const it of items) {
         if (((it.type === 'expense' && !it.auto) || it.type === 'outing') && ymOf(it.date) === curYM && it.date <= tdy) v += share(it.person, it.amount, who);
-        else if (it.type === 'gam' || it.type === 'inst') due += share(it.person, it.amount * dueIn(it, curYM), who);
+        else if (it.type === 'gam' || it.type === 'inst') due += share(it.person, it.amount * sharesOf(it) * dueIn(it, curYM), who);
       }
       const pr = money(Math.round(s.left - v/dom*(dim-dom) - due));
       fc = T(`At this pace, about ${pr} EGP should be left at month end`, `بمعدل صرفكم ده، المتوقع يفضل آخر الشهر حوالي ${pr} ج.م`);
@@ -753,19 +759,20 @@ const VIEWS = {
   outing: () => VIEWS.list('outing', T('Outings','الخروجات'), T('Trips, restaurants, cinema, travel','فسح، مطاعم، سينما، سفر'), '🎉', T('New outing','خروجة جديدة')),
   gam() {
     const gs = items.filter(i => i.type === 'gam' && mine(i, who)).sort((a,b) => b.start.localeCompare(a.start));
-    return head(T("Gam'eya (savings circles)",'الجمعيات'), T('Tap a month to mark its installment as paid','اضغط على الشهر عشان تعلّم إن القسط اتدفع'), `<button class="btn" data-add="gam">+ ${T("New gam'eya",'جمعية جديدة')}</button>`) +
+    return head(T("Gam'eya (savings circles)",'الجمعيات'), T('Tap an installment to mark it as paid','اضغط على القسط عشان تعلّم إنه اتدفع'), `<button class="btn" data-add="gam">+ ${T("New gam'eya",'جمعية جديدة')}</button>`) +
     `<div class="grid g2">${gs.length ? gs.map(g => {
-      const ms = gamMonths(g), paid = gamPaidCount(g), pk = gamPayoutKey(g), tot = g.amount * g.months, wk = g.freq === 'weekly', td = todayStr();
+      const ms = gamMonths(g), paid = gamPaidCount(g), tns = turnsOf(g), sh = tns.length, keys = tns.map(tn => turnKey(g, tn)), tot = g.amount * g.months, wk = g.freq === 'weekly', td = todayStr();
       const isNow = k => wk ? (k <= td && td < addD(k, 7)) : k === curYM;
       return `<div class="card person" style="--c:${PCOLOR[g.person]}">
         <div class="head" style="margin-bottom:6px"><h2 style="margin:0">${esc(g.name)} ${tagP(g.person)}</h2>${editBtn(g.id)}</div>
-        ${kv(wk ? T('Weekly installment','القسط الأسبوعي') : T('Monthly installment','القسط الشهري'), egp(g.amount))}
-        ${kv(T('Total payout','قيمة الجمعية'), egp(tot))}
-        ${kv(T('Paid','اتدفع'), `${paid} ${T('of','من')} ${g.months} · ${egp(paid*g.amount)}`)}
-        ${kv(T(`Payout (turn ${+g.turn})`, `ميعاد القبض (الدور ${+g.turn})`), wk ? dayY(pk) : ymLabel(pk))}
+        ${kv(wk ? T('Paid every Saturday','بتتدفع كل يوم سبت') : T('Paid every month','بتتدفع كل شهر'), sh > 1 ? `${money(g.amount)} × ${sh} = ${egp(g.amount*sh)}` : egp(g.amount))}
+        ${sh > 1 ? kv(T('Names in this circle','داخل بكام اسم'), sh) : ''}
+        ${kv(T('Payout per name','قيمة القبض للاسم الواحد'), egp(tot))}
+        ${kv(T('Paid so far','اتدفع'), `${paid} ${T('of','من')} ${g.months} · ${egp(paid*g.amount*sh)}`)}
         <div class="bar"><span style="width:${g.months ? paid/g.months*100 : 0}%"></span></div>
-        <div class="chips">${ms.map(m => `<button class="chip ${g.paid?.[m]?'paid':''} ${m===pk?'turn':''} ${isNow(m)?'now':''}" data-pay="${esc(g.id)}|${m}">${wk ? dayLabel(m) : mon3(+m.slice(5)-1) + ' ' + m.slice(2,4)}${g.paid?.[m]?' ✓':''}${m===pk?' 🎁':''}</button>`).join('')}</div>
-        <div class="actions"><button class="btn ${g.received?'ghost':'gold'}" data-recv="${esc(g.id)}">${g.received ? T('✓ Collected — undo','✓ اتقبضت — تراجع') : T('Mark as collected','علّم إنها اتقبضت')}</button>${g.note?`<span class="sub">${esc(g.note)}</span>`:''}</div>
+        <div class="chips">${ms.map(m => `<button class="chip ${g.paid?.[m]?'paid':''} ${keys.includes(m)?'turn':''} ${isNow(m)?'now':''}" data-pay="${esc(g.id)}|${m}">${wk ? dayLabel(m) : mon3(+m.slice(5)-1) + ' ' + m.slice(2,4)}${g.paid?.[m]?' ✓':''}${keys.includes(m)?' 🎁':''}</button>`).join('')}</div>
+        <div style="margin-top:12px">${tns.map((tn,i) => `<div class="kv" style="align-items:center"><span>🎁 ${T(`Turn ${tn}`, `الدور ${tn}`)} · ${wk ? dayY(keys[i]) : ymLabel(keys[i])}</span><button class="btn ${isRecv(g,tn)?'ghost':'gold'}" style="padding:6px 12px" data-recv="${esc(g.id)}|${tn}">${isRecv(g,tn) ? T('✓ Collected — undo','✓ اتقبضت — تراجع') : T('Mark as collected','علّم إنها اتقبضت')}</button></div>`).join('')}</div>
+        ${g.note?`<div class="sub" style="margin-top:6px">${esc(g.note)}</div>`:''}
       </div>`; }).join('') : `<div class="card">${empty('🤝', T("No gam'eya recorded",'مفيش جمعيات متسجلة'))}</div>`}</div>`;
   },
   settings() {
@@ -1002,12 +1009,12 @@ function openForm(type, id, preset = {}) {
   const accts = items.filter(a => a.type === 'acct'), lastA = readLS('mm_lastacct', '');
   const acctSel = (en = 'From which account?', ar = 'من أنهي حساب؟', name = 'acct') => accts.length ? sel(name, en, ar, [['','— no account —','— من غير حساب —'], ...accts.map(a => [a.id, (a.icon||'👛') + ' ' + a.name])], editing ? (it[name]||'') : (it[name] || (name === 'acct' ? lastA : ''))) : '';
   const pers = chk('personal', it.personal, 'From personal allowance', 'من المصروف الشخصي');
-  const wkF = it.freq === 'weekly';
+  const fq0 = editing ? (it.freq || 'monthly') : 'weekly', wkF = fq0 === 'weekly';
   const instBody = (en, ar, phEn, phAr) => t === 'gam'
-    ? `${text('name', en, ar, phEn, phAr)}<div class="two">${sel('freq','Paid every','بتتدفع كل',[['monthly','Month','شهر'],['weekly','Week','أسبوع']], it.freq || 'monthly')}${person(true, 'In whose name?', 'باسم مين؟')}</div>
-      <div class="two">${amount('Installment amount','قيمة القسط')}${num('months','Number of installments','عدد الأقساط','min="1" max="120" required', it.months||10)}</div>
+    ? `${text('name', en, ar, phEn, phAr)}<div class="two">${sel('freq','Paid every','بتتدفع كل',[['weekly','Week (every Saturday)','أسبوع (كل يوم سبت)'],['monthly','Month','شهر']], fq0)}${person(true, 'In whose name?', 'باسم مين؟')}</div>
+      <div class="two">${amount('Installment per name','قيمة القسط للاسم الواحد')}${num('months','Number of installments','عدد الأقساط','min="1" max="120" required', it.months||10)}</div>
       <label data-fq="monthly" ${wkF?'hidden':''}>${tt('First month','أول شهر')}<input name="start" type="month" value="${it.start||curYM}"></label>
-      <label data-fq="weekly" ${wkF?'':'hidden'}>${tt('First payment date','تاريخ أول قسط')}<input name="startDate" type="date" value="${it.startDate||todayStr()}"></label>`
+      <label data-fq="weekly" ${wkF?'':'hidden'}>${tt('First Saturday (any date moves to its Saturday)','أول سبت (أي تاريخ بيتظبط على السبت)')}<input name="startDate" type="date" value="${it.startDate||toSat(todayStr())}"></label>`
     : `${text('name', en, ar, phEn, phAr)}<div class="two">${forWho()}${amount('Monthly installment','القسط الشهري')}</div>
       <div class="two">${num('months','Number of months','عدد الشهور','min="1" max="60" required', it.months||10)}${lab('First month','أول شهر',`<input name="start" type="month" required value="${it.start||curYM}">`)}</div>`;
   const autoChk = chk('auto', it.auto, 'Mark the installment as paid automatically each month', 'علّم القسط مدفوع تلقائي كل شهر');
@@ -1017,7 +1024,7 @@ function openForm(type, id, preset = {}) {
     income: () => `<div class="two">${person(false)}${kindSel()}</div><div class="two">${amount()}${date()}</div>${acctSel('Into which account?','دخل على أنهي حساب؟')}${note}`,
     expense: () => `<div class="two">${forWho()}${payer}</div><div class="two">${catSel()}${amount()}</div>${date()}${acctSel()}${note}${pers}${receipt}`,
     outing: () => `${text('title','Outing','الخروجة','e.g. dinner, cinema, trip','مثلاً: عشا، سينما، فسحة')}<div class="two">${textO('place','Where?','فين؟','place name','اسم المكان')}${textO('withWho','With whom?','مع مين؟','e.g. friends, family','مثلاً: أصحاب، العيلة')}</div><div class="two">${forWho()}${payer}</div><div class="two">${amount('How much?','اتصرف كام؟')}${date()}</div>${acctSel()}${note}${pers}${receipt}`,
-    gam: () => `${instBody("Gam'eya name",'اسم الجمعية','e.g. work circle','مثلاً: جمعية الشغل')}<div class="two">${num('turn','Your payout turn (number)','دورك في القبض (رقم)','min="1" required', it.turn||1)}${dayIn}</div>${acctSel('Paid from / collected into which account?','بتتدفع وتتقبض على أنهي حساب؟')}${autoChk}${note}`,
+    gam: () => `${instBody("Gam'eya name",'اسم الجمعية','e.g. work circle','مثلاً: جمعية الشغل')}<div class="two">${lab('Your payout turns — one per name (e.g. 3, 7)','أدوار القبض — دور لكل اسم (مثلاً 3، 7)',`<input name="turns" required value="${esc((editing ? turnsOf(it) : [1]).join(', '))}" placeholder="3, 7">`)}${dayIn}</div>${acctSel('Paid from / collected into which account?','بتتدفع وتتقبض على أنهي حساب؟')}${autoChk}${note}`,
     inst: () => `${instBody('Installment for what?','القسط على إيه؟','e.g. phone, fridge','مثلاً: موبايل، تلاجة')}${dayIn}${acctSel('Paid from which account?','بيتدفع من أنهي حساب؟')}${autoChk}${note}`,
     goal: () => `${text('name','Goal name','اسم الهدف','e.g. summer trip','مثلاً: سفرية الصيف')}<div class="two">${amount('Target amount','المبلغ المطلوب')}${date('Deadline (optional)','ميعاد الهدف (اختياري)','deadline',it.deadline,false)}</div>${note}`,
     save: () => `${sel('goalId','Goal','الهدف',items.filter(g => g.type === 'goal').map(g => [g.id, g.name]), it.goalId)}<div class="two">${person(false,'From whom?','من مين؟')}${amount()}</div>${date()}${acctSel()}${note}`,
@@ -1061,9 +1068,12 @@ form.addEventListener('submit', async e => {
     if (!it.auto) { delete it.autoLast; delete it.autoDay; }
     if (formType === 'gam') {
       it.freq = d.freq === 'weekly' ? 'weekly' : 'monthly';
-      if (it.freq === 'weekly') { if (!d.startDate) return toast(T('Choose the first payment date','اختار تاريخ أول قسط')); it.start = ymOf(d.startDate); }
+      if (it.freq === 'weekly') { if (!d.startDate) return toast(T('Choose the first payment date','اختار تاريخ أول قسط')); it.startDate = toSat(d.startDate); it.start = ymOf(it.startDate); }
       else if (!d.start) return toast(T('Choose the first month','اختار أول شهر'));
-      if (editing && ((editing.freq || 'monthly') !== it.freq || (it.freq === 'weekly' && editing.startDate !== it.startDate))) { it.paid = {}; delete it.autoLast; delete it.autoDay; }
+      const tn = [...new Set((String(d.turns || '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).match(/\d+/g) || ['1']).map(x => Math.max(1, Math.min(it.months, +x))))].sort((a,b) => a - b);
+      const oldRecv = {}; if (editing) turnsOf(editing).forEach(x => { if (isRecv(editing, x)) oldRecv[x] = true; });
+      it.turns = tn; it.turn = tn[0]; it.recv = {}; tn.forEach(x => { if (oldRecv[x]) it.recv[x] = true; }); it.received = tn.every(x => it.recv[x]);
+      if (editing && ((editing.freq || 'monthly') !== it.freq || (it.freq === 'weekly' && editing.startDate !== it.startDate))) { it.paid = {}; it.recv = {}; it.received = false; delete it.autoLast; delete it.autoDay; }
     }
   }
   if (formType === 'rec') { it.active = !!d.active; it.day = Math.max(1, Math.min(31, parseInt(d.day)||1)); if (!editing) it.start = ymOf(todayStr()); }
@@ -1178,7 +1188,9 @@ document.addEventListener('click', e => {
   else if (d.add) { if (dlg.open) dlg.close(); openForm(d.add, null, d.goal ? { goalId: d.goal } : {}); }
   else if (d.edit) openForm(null, d.edit);
   else if (d.pay) { const [id,m] = d.pay.split('|'); const g = items.find(i => i.id === id); if (!g) return; const n = { ...g, paid: { ...(g.paid||{}) } }; if (n.paid[m]) delete n.paid[m]; else n.paid[m] = true; saveItem(n); }
-  else if (d.recv) { const g = items.find(i => i.id === d.recv); if (g) saveItem({ ...g, received: !g.received }); }
+  else if (d.recv) { const [id, tn] = d.recv.split('|'), g = items.find(i => i.id === id); if (!g) return;
+    const recv = {}; turnsOf(g).forEach(x => { if (isRecv(g, x)) recv[x] = true; }); if (recv[tn]) delete recv[tn]; else recv[tn] = true;
+    saveItem({ ...g, recv, received: turnsOf(g).every(x => recv[x]) }); }
   else if (d.tpl) { const t = items.find(i => i.id === d.tpl); if (t) openForm('expense', null, { cat:t.cat, person:t.person, note:t.name, amount:t.amount || undefined }); }
   else if (d.shop) { const x = items.find(i => i.id === d.shop); if (x) { put({ ...x, done: !x.done }); render(); } }
   else if (d.shopdel) { drop(d.shopdel); render(); }
